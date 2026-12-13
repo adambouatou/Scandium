@@ -1,12 +1,12 @@
-RECOMPILER MuPdfNative.dll (facultatif)  -  38 fonctions exportees : ouverture avec mot de passe,
-rendu par zone, liens, selection, recherche avec casse, zone de contenu, metadonnees,
+REBUILDING MuPdfNative.dll (optional)  -  38 exported functions: opening with a password,
+region rendering, links, selection, case-sensitive search, content area, metadata,
 annotations (AnnotCount/Get/Create/CreateMarkup/Set/SetRectPx/Delete/Rects, SetHideAnnots, DocSave...)
 =======================================
-La DLL fournie a été construite avec MuPDF 1.28.7 par compilation croisée
-(zig/clang, Linux -> Windows x64, mêmes options ; la procédure mingw-w64 ci-dessous donne le même résultat), liée statiquement : elle ne dépend que de
-KERNEL32, ADVAPI32 et du runtime C universel de Windows 10/11 (api-ms-win-crt-*) : rien à installer.
+The supplied DLL was built with MuPDF 1.28.7 by cross-compilation
+(zig/clang, Linux -> Windows x64, same options; the mingw-w64 procedure below gives the same result), statically linked: it only depends on
+KERNEL32, ADVAPI32 and the Windows universal C runtime (api-ms-win-crt-*): nothing to install.
 
-Commandes utilisées (depuis le dossier source de MuPDF) :
+Commands used (from the MuPDF source folder):
 
   make -j2 build=release USE_SYSTEM_LIBS=no OS=MinGW \
        CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ \
@@ -20,8 +20,8 @@ Commandes utilisées (depuis le dossier source de MuPDF) :
        -lgdi32 -luser32 -ladvapi32 -lcomdlg32 -lshell32 -lole32 -lws2_32 \
        -Wl,--gc-sections -Wl,-s
 
-Important : CXX doit pointer vers le g++ de mingw, sinon les fichiers C++
-(HarfBuzz) sont compilés pour Linux et l'édition de liens échoue.
+Important: CXX must point to mingw's g++, otherwise the C++ files
+(HarfBuzz) are compiled for Linux and linking fails.
 
-Avec Visual Studio, le fichier MuPdfNative.cpp se compile aussi tel quel
-(projet DLL C++ x64, /MT, liens libmupdf.lib libthirdparty.lib libresources.lib).
+With Visual Studio, MuPdfNative.cpp also compiles as is
+(C++ x64 DLL project, /MT, linking libmupdf.lib libthirdparty.lib libresources.lib).

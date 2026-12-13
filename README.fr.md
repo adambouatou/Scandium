@@ -2,7 +2,7 @@
 
 # Scandium
 
-Lecteur PDF **rapide et léger** pour Windows 10/11 : affichage MuPDF 1.28.7, interface WinUI 3 (Fluent), impression Windows (GDI).
+Lecteur PDF **rapide et léger** pour Windows 10/11 : affichage [MuPDF](https://mupdf.com/) 1.28.7, interface WinUI 3 (Fluent), impression Windows (GDI).
 
 - Onglets, page d'accueil (récents, favoris), annotations, recherche, plusieurs modes d'affichage
 - Thème clair / sombre (celui de Windows par défaut), interface en français, anglais, espagnol et allemand
@@ -53,6 +53,11 @@ git push origin v0.1.0
 | `msix/` | fabrication du paquet MSIX et assistant d'installation / désinstallation |
 | `gfx/` | icônes (SVG source, PNG, ICO) et script de génération |
 | `tests/` | tests de logique (`dotnet run --project tests/LogiqueTests.csproj`) |
+
+## Crédits
+
+- **[MuPDF](https://mupdf.com/)** (Artifex Software) : le moteur de documents, lié statiquement dans `MuPdfNative.dll`.
+- **[SumatraPDF](https://www.sumatrapdfreader.org/)** : la référence pour le comportement de lecture de Scandium (mise en page, zoom, défilement, raccourcis, annotations) et l'organisation du dossier d'icônes `gfx/`. Scandium est un projet indépendant, sans lien avec SumatraPDF ni Artifex.
 
 ## Licence
 

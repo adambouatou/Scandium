@@ -2,7 +2,9 @@
 
 # Scandium
 
-A **fast, lightweight PDF reader** for Windows 10/11: MuPDF 1.28.7 rendering, a native WinUI 3 (Fluent) interface and Windows GDI printing.
+A **fast, lightweight PDF reader** for Windows 10/11: [MuPDF](https://mupdf.com/) 1.28.7 rendering, a native WinUI 3 (Fluent) interface and Windows GDI printing.
+
+Scandium follows the behavior of [SumatraPDF](https://www.sumatrapdfreader.org/) 3.6.1 (page layouts, zoom, scrolling, keyboard shortcuts, annotations) on top of the same engine, MuPDF, with a modern Windows 11 look. See [FEATURES.md](FEATURES.md).
 
 - Tabs, home page (recent files, favorites), annotations, search, several page layouts
 - Light / dark theme (follows Windows by default); interface in French, English, Spanish and German
@@ -56,6 +58,11 @@ git push origin v0.1.0
 
 Some scripts and the in-app text are in French; the app itself is translated (see `Scandium/Core/Translations.cs`).
 
+## Credits
+
+- **[MuPDF](https://mupdf.com/)** (Artifex Software), the document engine, statically linked into `MuPdfNative.dll`.
+- **[SumatraPDF](https://www.sumatrapdfreader.org/)** (Krzysztof Kowalczyk and contributors): the reference for Scandium's reading behavior and the layout of the `gfx/` icon folder. Scandium is an independent project and is not affiliated with SumatraPDF or Artifex.
+
 ## License
 
-**To be chosen before making the repository public.** Scandium uses [MuPDF](https://mupdf.com/), distributed under the **AGPL-3.0** (or a commercial license from Artifex): a program that incorporates it must be released under a compatible license (in practice AGPL-3.0) unless a commercial license is obtained. A `LICENSE` file is therefore intentionally not included yet.
+**To be chosen before making the repository public.** Scandium uses [MuPDF](https://mupdf.com/), distributed under the **AGPL-3.0** (or a commercial license from Artifex). SumatraPDF itself is released under the GPL-3.0 with parts under other licenses. A program that incorporates it must be released under a compatible license (in practice AGPL-3.0) unless a commercial license is obtained. A `LICENSE` file is therefore intentionally not included yet.

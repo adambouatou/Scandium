@@ -1,17 +1,17 @@
 ﻿<#
-  Scandium-Setup.ps1 - assistant d'installation de Scandium : vérification des prérequis, installation, réparation, désinstallation.
+  Scandium-Setup.ps1 - setup assistant for Scandium: prerequisite check, install, repair, uninstall.
 
-  Sans paramètre : ouvre la fenêtre d'installation.
-  En ligne de commande :
-    -Action Check       affiche l'état des prérequis (aucun droit particulier)
-    -Action Install     corrige les prérequis puis installe (ou met à jour) Scandium
-    -Action Repair      réinstalle par-dessus (réglages conservés) et réapprouve le certificat
-    -Action Uninstall   désinstalle Scandium
-    -Silent             pas de fenêtre ni de pause (pour un déploiement automatisé)
-    -NoShortcut         Install : ne crée pas de raccourci sur le Bureau
-    -NoBackup           Uninstall : ne sauvegarde pas les réglages dans Documents
-    -KeepCertificate    Uninstall : laisse le certificat Scandium dans « Personnes de confiance »
-  Journal : %TEMP%\Scandium-Setup.log
+  With no parameter: opens the setup window.
+  On the command line:
+    -Action Check       shows the state of the prerequisites (no special rights needed)
+    -Action Install     fixes the prerequisites, then installs (or updates) Scandium
+    -Action Repair      reinstalls over the current version (settings kept) and re-trusts the certificate
+    -Action Uninstall   uninstalls Scandium
+    -Silent             no window and no pause (for automated deployment)
+    -NoShortcut         Install: do not create a Desktop shortcut
+    -NoBackup           Uninstall: do not back up the settings to Documents
+    -KeepCertificate    Uninstall: leave the Scandium certificate in "Trusted People"
+  Log: %TEMP%\Scandium-Setup.log
 #>
 param(
     [ValidateSet("Gui", "Check", "Install", "Repair", "Uninstall")][string]$Action = "Gui",
@@ -44,11 +44,11 @@ function Restart-Elevated {
     if ($NoBackup) { $a += "-NoBackup" }
     if ($KeepCertificate) { $a += "-KeepCertificate" }
     $style = "Normal"; if ($Action -eq "Gui") { $style = "Hidden" }
-    # -Wait : indispensable quand le script a été extrait dans un dossier temporaire par Scandium-Setup.exe (supprimé à la fin du processus lancé)
+    # -Wait: required when the script was extracted to a temporary folder by Scandium-Setup.exe (deleted when the launched process ends)
     Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle $style -ArgumentList $a -WorkingDirectory $dir
 }
 
-# ------------------------------------------------------------------ fichiers du paquet
+# ------------------------------------------------------------------ package files
 function Get-MsixFile { Get-ChildItem $dir -Filter "Scandium_*.msix" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }
 $CerPath = Join-Path $dir "Scandium.cer"
 function Get-CerThumbprint {
@@ -57,7 +57,7 @@ function Get-CerThumbprint {
 }
 function Get-Installed { Get-AppxPackage -Name $PackageName -ErrorAction SilentlyContinue | Select-Object -First 1 }
 
-# ------------------------------------------------------------------ prérequis
+# ------------------------------------------------------------------ prerequisites
 function Test-Sideload {
     foreach ($k in @("HKLM:\SOFTWARE\Policies\Microsoft\Windows\Appx", "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock")) {
         try { if ((Get-ItemProperty -Path $k -Name AllowAllTrustedApps -ErrorAction Stop).AllowAllTrustedApps -eq 0) { return $false } } catch {}
@@ -72,80 +72,80 @@ function Get-Checks {
     }
 
     $build = [Environment]::OSVersion.Version.Build
-    Add-Check "os" "Windows 10 (1809) ou plus récent" ($build -ge 17763) ("version $([Environment]::OSVersion.Version)") $false
+    Add-Check "os" "Windows 10 (1809) or newer" ($build -ge 17763) ("version $([Environment]::OSVersion.Version)") $false
     Add-Check "x64" "Windows 64 bits" ([Environment]::Is64BitOperatingSystem) "Scandium n'existe qu'en 64 bits" $false
 
     $free = 0; try { $free = (Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':'))).Free / 1MB } catch {}
-    Add-Check "disk" "Espace disque (500 Mo)" ($free -ge 500) ("{0:N0} Mo libres" -f $free) $false
+    Add-Check "disk" "Disk space (500 MB)" ($free -ge 500) ("{0:N0} MB free" -f $free) $false
 
-    $svcOk = $true; $svcDetail = "service d'installation d'applications actif ou démarrable"
-    try { $svc = Get-Service -Name AppXSvc -ErrorAction Stop; if ($svc.StartType -eq "Disabled") { $svcOk = $false; $svcDetail = "le service AppXSvc est désactivé" } }
-    catch { $svcOk = $false; $svcDetail = "service AppXSvc introuvable" }
-    Add-Check "svc" "Service d'installation (AppXSvc)" $svcOk $svcDetail (-not $svcOk)
+    $svcOk = $true; $svcDetail = "app installation service running or startable"
+    try { $svc = Get-Service -Name AppXSvc -ErrorAction Stop; if ($svc.StartType -eq "Disabled") { $svcOk = $false; $svcDetail = "the AppXSvc service is disabled" } }
+    catch { $svcOk = $false; $svcDetail = "AppXSvc service not found" }
+    Add-Check "svc" "Installation service (AppXSvc)" $svcOk $svcDetail (-not $svcOk)
 
-    Add-Check "side" "Installation d'applications hors Store autorisée" (Test-Sideload) "stratégie « applications de confiance »" $true
+    Add-Check "side" "Sideloading of apps allowed" (Test-Sideload) "trusted apps policy" $true
 
     $msix = Get-MsixFile
-    Add-Check "pkg" "Paquet Scandium (.msix) présent" ($null -ne $msix) $(if ($msix) { $msix.Name } else { "Scandium_*.msix introuvable à côté de ce script" }) $false
+    Add-Check "pkg" "Scandium package (.msix) present" ($null -ne $msix) $(if ($msix) { $msix.Name } else { "Scandium_*.msix not found next to this script" }) $false
 
     $thumb = Get-CerThumbprint
-    $sigOk = $false; $sigDetail = "paquet ou certificat manquant"
+    $sigOk = $false; $sigDetail = "package or certificate missing"
     if ($msix -and $thumb) {
         try {
             $sig = Get-AuthenticodeSignature -FilePath $msix.FullName
-            if ($sig.SignerCertificate -and $sig.SignerCertificate.Thumbprint -eq $thumb) { $sigOk = $true; $sigDetail = "signé par " + $sig.SignerCertificate.Subject }
-            else { $sigDetail = "la signature du paquet ne correspond pas au certificat fourni" }
+            if ($sig.SignerCertificate -and $sig.SignerCertificate.Thumbprint -eq $thumb) { $sigOk = $true; $sigDetail = "signed by " + $sig.SignerCertificate.Subject }
+            else { $sigDetail = "the package signature does not match the provided certificate" }
         } catch { $sigDetail = "signature illisible : " + $_.Exception.Message }
     }
-    Add-Check "sig" "Signature du paquet" $sigOk $sigDetail $false
+    Add-Check "sig" "Package signature" $sigOk $sigDetail $false
 
     $trusted = $false
     if ($thumb) { $trusted = $null -ne (Get-ChildItem "Cert:\LocalMachine\TrustedPeople" -ErrorAction SilentlyContinue | Where-Object { $_.Thumbprint -eq $thumb }) }
-    Add-Check "trust" "Certificat approuvé (Personnes de confiance)" $trusted $(if ($trusted) { "approuvé" } else { "à approuver (correction automatique)" }) ($null -ne $thumb)
+    Add-Check "trust" "Certificate trusted (Trusted People)" $trusted $(if ($trusted) { "trusted" } else { "to be trusted (automatic fix)" }) ($null -ne $thumb)
 
-    Add-Check "admin" "Droits administrateur" (Test-Admin) $(if (Test-Admin) { "oui" } else { "requis pour installer (demandés au lancement)" }) $false
+    Add-Check "admin" "Administrator rights" (Test-Admin) $(if (Test-Admin) { "yes" } else { "required to install (requested at launch)" }) $false
     return , $list
 }
 
 function Repair-Check([string]$id) {
     switch ($id) {
-        "svc" { Set-Service -Name AppXSvc -StartupType Manual; Start-Service -Name AppXSvc -ErrorAction SilentlyContinue; Log "Service AppXSvc réactivé." }
+        "svc" { Set-Service -Name AppXSvc -StartupType Manual; Start-Service -Name AppXSvc -ErrorAction SilentlyContinue; Log "AppXSvc service re-enabled." }
         "side" {
             foreach ($k in @("HKLM:\SOFTWARE\Policies\Microsoft\Windows\Appx", "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock")) {
                 $has = $false; try { Get-ItemProperty -Path $k -Name AllowAllTrustedApps -ErrorAction Stop | Out-Null; $has = $true } catch {}
                 if ($has) { Set-ItemProperty -Path $k -Name AllowAllTrustedApps -Value 1 -Type DWord }
             }
-            Log "Installation d'applications de confiance autorisée."
+            Log "Installation of trusted apps allowed."
         }
         "trust" {
             Import-Certificate -FilePath $CerPath -CertStoreLocation "Cert:\LocalMachine\TrustedPeople" | Out-Null
-            Log "Certificat Scandium approuvé (Personnes de confiance)."
+            Log "Scandium certificate trusted (Trusted People)."
         }
     }
 }
 
 # ------------------------------------------------------------------ actions
 function Invoke-Install([bool]$shortcut) {
-    if (-not (Test-Admin)) { throw "Les droits administrateur sont nécessaires." }
-    Log "Vérification des prérequis..."
+    if (-not (Test-Admin)) { throw "Administrator rights are required." }
+    Log "Checking the prerequisites..."
     foreach ($c in (Get-Checks)) {
         if (-not $c.Ok -and $c.Fixable) { Log "Correction : $($c.Name)"; Repair-Check $c.Id }
     }
     $blocking = @(Get-Checks | Where-Object { -not $_.Ok })
-    if ($blocking.Count -gt 0) { throw ("Prérequis manquant : " + (($blocking | ForEach-Object { $_.Name + " (" + $_.Detail + ")" }) -join " ; ")) }
+    if ($blocking.Count -gt 0) { throw ("Missing prerequisite: " + (($blocking | ForEach-Object { $_.Name + " (" + $_.Detail + ")" }) -join " ; ")) }
 
     $msix = Get-MsixFile
     $was = Get-Installed
-    Log ("Installation de {0}..." -f $msix.Name)
+    Log ("Installing {0}..." -f $msix.Name)
     try { Add-AppxPackage -Path $msix.FullName -ForceUpdateFromAnyVersion }
     catch {
         $m = $_.Exception.Message
-        if ($was) { throw "Mise à jour impossible : $m`nSi le message parle d'un autre éditeur, désinstallez d'abord la version actuelle." }
+        if ($was) { throw "Update not possible: $m`nIf the message mentions a different publisher, uninstall the current version first." }
         throw $m
     }
     $pkg = Get-Installed
-    if (-not $pkg) { throw "Le paquet ne figure pas dans la liste des applications après l'installation." }
-    Log ("Scandium {0} installé." -f $pkg.Version)
+    if (-not $pkg) { throw "The package is not in the list of apps after installation." }
+    Log ("Scandium {0} installed." -f $pkg.Version)
     if ($shortcut) { New-DesktopShortcut $pkg }
 }
 
@@ -158,43 +158,43 @@ function New-DesktopShortcut($pkg) {
         $s.Arguments = "shell:AppsFolder\" + $pkg.PackageFamilyName + "!Scandium"
         $s.IconLocation = (Join-Path $pkg.InstallLocation "Scandium.exe") + ",0"
         $s.Save()
-        Log "Raccourci créé sur le Bureau."
-    } catch { Log "Raccourci non créé : $($_.Exception.Message)" }
+        Log "Desktop shortcut created."
+    } catch { Log "Shortcut not created: $($_.Exception.Message)" }
 }
 
 function Invoke-Repair {
-    if (-not (Test-Admin)) { throw "Les droits administrateur sont nécessaires." }
-    Log "Réparation : réapprobation du certificat et réinstallation par-dessus (vos réglages sont conservés)."
+    if (-not (Test-Admin)) { throw "Administrator rights are required." }
+    Log "Repair: re-trusting the certificate and reinstalling over the current version (your settings are kept)."
     Invoke-Install $false
 }
 
 function Invoke-Uninstall([bool]$backup, [bool]$removeCert) {
-    if (-not (Test-Admin)) { throw "Les droits administrateur sont nécessaires." }
+    if (-not (Test-Admin)) { throw "Administrator rights are required." }
     $pkg = Get-Installed
-    if (-not $pkg) { Log "Scandium n'est pas installé." }
+    if (-not $pkg) { Log "Scandium is not installed." }
     else {
         if ($backup) {
-            # Les données du paquet sont supprimées avec lui : on en garde une copie dans Documents.
+            # The package data is deleted with it: a copy is kept in Documents.
             $data = Join-Path $env:LOCALAPPDATA ("Packages\" + $pkg.PackageFamilyName + "\LocalCache\Local\Scandium")
             if (Test-Path $data) {
-                $dest = Join-Path ([Environment]::GetFolderPath("MyDocuments")) ("Scandium-sauvegarde-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+                $dest = Join-Path ([Environment]::GetFolderPath("MyDocuments")) ("Scandium-backup-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
                 Copy-Item $data $dest -Recurse -Force
-                Log "Réglages et historique sauvegardés dans : $dest"
+                Log "Settings and history backed up to: $dest"
             }
         }
         Get-Process -Name "Scandium" -ErrorAction SilentlyContinue | ForEach-Object { try { $_.CloseMainWindow() | Out-Null } catch {} }
         Start-Sleep -Milliseconds 800
-        Log "Désinstallation de Scandium $($pkg.Version)..."
+        Log "Uninstalling Scandium $($pkg.Version)..."
         Remove-AppxPackage -Package $pkg.PackageFullName
-        Log "Scandium est désinstallé."
+        Log "Scandium has been uninstalled."
     }
     $lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Scandium.lnk"
-    if (Test-Path $lnk) { Remove-Item $lnk -Force; Log "Raccourci du Bureau supprimé." }
+    if (Test-Path $lnk) { Remove-Item $lnk -Force; Log "Desktop shortcut removed." }
     if ($removeCert) {
         $thumb = Get-CerThumbprint
         if ($thumb) {
             Get-ChildItem "Cert:\LocalMachine\TrustedPeople" | Where-Object { $_.Thumbprint -eq $thumb } | Remove-Item -Force
-            Log "Certificat Scandium retiré de « Personnes de confiance »."
+            Log "Scandium certificate removed from 'Trusted People'."
         }
     }
 }
@@ -205,17 +205,17 @@ function Write-CheckTable {
         Write-Host ("{0} {1}  -  {2}" -f $mark, $c.Name, $c.Detail)
     }
     $p = Get-Installed
-    if ($p) { Write-Host ("Scandium {0} est actuellement installé." -f $p.Version) } else { Write-Host "Scandium n'est pas installé." }
+    if ($p) { Write-Host ("Scandium {0} is currently installed." -f $p.Version) } else { Write-Host "Scandium is not installed." }
 }
 
-# ------------------------------------------------------------------ fenêtre
+# ------------------------------------------------------------------ window
 function Show-Gui {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
 
     $form = New-Object System.Windows.Forms.Form
-    $form.Text = "Installation de Scandium"
+    $form.Text = "Scandium setup"
     $form.Size = New-Object System.Drawing.Size(760, 640)
     $form.StartPosition = "CenterScreen"
     $form.FormBorderStyle = "FixedDialog"; $form.MaximizeBox = $false
@@ -233,21 +233,21 @@ function Show-Gui {
     $lv = New-Object System.Windows.Forms.ListView
     $lv.View = "Details"; $lv.FullRowSelect = $true; $lv.GridLines = $false; $lv.HideSelection = $true
     $lv.Location = New-Object System.Drawing.Point(20, 88); $lv.Size = New-Object System.Drawing.Size(710, 232)
-    [void]$lv.Columns.Add("", 34); [void]$lv.Columns.Add("Contrôle", 330); [void]$lv.Columns.Add("Détail", 340)
+    [void]$lv.Columns.Add("", 34); [void]$lv.Columns.Add("Check", 330); [void]$lv.Columns.Add("Detail", 340)
     $form.Controls.Add($lv)
 
     $cbShortcut = New-Object System.Windows.Forms.CheckBox
-    $cbShortcut.Text = "Créer un raccourci sur le Bureau"; $cbShortcut.Checked = $true
+    $cbShortcut.Text = "Create a Desktop shortcut"; $cbShortcut.Checked = $true
     $cbShortcut.Location = New-Object System.Drawing.Point(22, 330); $cbShortcut.AutoSize = $true
     $form.Controls.Add($cbShortcut)
 
     $cbBackup = New-Object System.Windows.Forms.CheckBox
-    $cbBackup.Text = "À la désinstallation : sauvegarder mes réglages et mon historique dans Documents"; $cbBackup.Checked = $true
+    $cbBackup.Text = "On uninstall: back up my settings and history to Documents"; $cbBackup.Checked = $true
     $cbBackup.Location = New-Object System.Drawing.Point(22, 356); $cbBackup.AutoSize = $true
     $form.Controls.Add($cbBackup)
 
     $cbCert = New-Object System.Windows.Forms.CheckBox
-    $cbCert.Text = "À la désinstallation : retirer aussi le certificat Scandium"; $cbCert.Checked = $true
+    $cbCert.Text = "On uninstall: also remove the Scandium certificate"; $cbCert.Checked = $true
     $cbCert.Location = New-Object System.Drawing.Point(22, 382); $cbCert.AutoSize = $true
     $form.Controls.Add($cbCert)
 
@@ -256,11 +256,11 @@ function Show-Gui {
         $b.Text = $text; $b.Location = New-Object System.Drawing.Point($x, 414); $b.Size = New-Object System.Drawing.Size($w, 36)
         $form.Controls.Add($b); return $b
     }
-    $bInstall = New-Button "Installer / Mettre à jour" 20 170
-    $bRepair = New-Button "Réparer" 196 100
-    $bUninstall = New-Button "Désinstaller" 302 110
-    $bCheck = New-Button "Revérifier" 418 100
-    $bClose = New-Button "Fermer" 630 100
+    $bInstall = New-Button "Install / Update" 20 170
+    $bRepair = New-Button "Repair" 196 100
+    $bUninstall = New-Button "Uninstall" 302 110
+    $bCheck = New-Button "Check again" 418 100
+    $bClose = New-Button "Close" 630 100
     $bInstall.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.5)
 
     $logBox = New-Object System.Windows.Forms.TextBox
@@ -283,7 +283,7 @@ function Show-Gui {
             [void]$lv.Items.Add($it)
         }
         $p = Get-Installed
-        if ($p) { $status.Text = "Scandium $($p.Version) est installé sur ce PC." } else { $status.Text = "Scandium n'est pas encore installé sur ce PC." }
+        if ($p) { $status.Text = "Scandium $($p.Version) is installed on this PC." } else { $status.Text = "Scandium is not installed on this PC yet." }
         $bUninstall.Enabled = ($null -ne $p)
         $bRepair.Enabled = ($null -ne $p)
         $bInstall.Enabled = $allOk
@@ -294,24 +294,24 @@ function Show-Gui {
         $form.UseWaitCursor = $true
         foreach ($b in @($bInstall, $bRepair, $bUninstall, $bCheck)) { $b.Enabled = $false }
         try { & $work }
-        catch { Log ("ERREUR : " + $_.Exception.Message); [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Scandium", "OK", "Error") | Out-Null }
+        catch { Log ("ERROR: " + $_.Exception.Message); [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Scandium", "OK", "Error") | Out-Null }
         finally { $form.UseWaitCursor = $false; $bCheck.Enabled = $true; & $refresh }
     }
 
-    $bInstall.Add_Click({ & $run { Invoke-Install $cbShortcut.Checked; [System.Windows.Forms.MessageBox]::Show("Scandium est installé.`nCherchez « Scandium » dans le menu Démarrer.", "Scandium", "OK", "Information") | Out-Null } })
-    $bRepair.Add_Click({ & $run { Invoke-Repair; [System.Windows.Forms.MessageBox]::Show("Réparation terminée.", "Scandium", "OK", "Information") | Out-Null } })
+    $bInstall.Add_Click({ & $run { Invoke-Install $cbShortcut.Checked; [System.Windows.Forms.MessageBox]::Show("Scandium is installed.`nLook for 'Scandium' in the Start menu.", "Scandium", "OK", "Information") | Out-Null } })
+    $bRepair.Add_Click({ & $run { Invoke-Repair; [System.Windows.Forms.MessageBox]::Show("Repair finished.", "Scandium", "OK", "Information") | Out-Null } })
     $bUninstall.Add_Click({
-        $r = [System.Windows.Forms.MessageBox]::Show("Désinstaller Scandium ?", "Scandium", "YesNo", "Question")
+        $r = [System.Windows.Forms.MessageBox]::Show("Uninstall Scandium?", "Scandium", "YesNo", "Question")
         if ($r -eq "Yes") { & $run { Invoke-Uninstall $cbBackup.Checked $cbCert.Checked } }
     })
     $bCheck.Add_Click({ & $refresh })
     $bClose.Add_Click({ $form.Close() })
 
-    $form.Add_Shown({ & $refresh; Log "Prêt. Journal : $LogFile" })
+    $form.Add_Shown({ & $refresh; Log "Ready. Log: $LogFile" })
     [void]$form.ShowDialog()
 }
 
-# ------------------------------------------------------------------ point d'entrée
+# ------------------------------------------------------------------ entry point
 try {
     if ($Action -ne "Check" -and -not (Test-Admin)) { Restart-Elevated; exit 0 }
     switch ($Action) {
@@ -321,11 +321,11 @@ try {
         "Repair"    { Invoke-Repair }
         "Uninstall" { Invoke-Uninstall (-not $NoBackup) (-not $KeepCertificate) }
     }
-    if ($Action -ne "Gui" -and -not $Silent) { Read-Host "Entrée pour fermer" | Out-Null }
+    if ($Action -ne "Gui" -and -not $Silent) { Read-Host "Press Enter to close" | Out-Null }
     exit 0
 }
 catch {
-    Log ("ERREUR : " + $_.Exception.Message)
-    if (-not $Silent) { Write-Host $_.Exception.Message -ForegroundColor Red; Read-Host "Entrée pour fermer" | Out-Null }
+    Log ("ERROR: " + $_.Exception.Message)
+    if (-not $Silent) { Write-Host $_.Exception.Message -ForegroundColor Red; Read-Host "Press Enter to close" | Out-Null }
     exit 1
 }
