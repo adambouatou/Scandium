@@ -531,7 +531,7 @@ static class T
         L.Set("xx");
         True("langue inconnue : français", L.Code == "fr");
         L.Set("Auto");
-        True("Auto hors Windows : français", L.Code == "fr");
+        True("Auto : une langue gérée (français si celle de la machine ne l'est pas)", L.Code is "fr" or "en" or "es" or "de");
         L.Set("fr");
 
         Console.WriteLine("\n21. Fenêtre détachée : -pos et -size");
