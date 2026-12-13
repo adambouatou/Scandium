@@ -6,6 +6,7 @@
 //  Chaque fenetre Scandium est un processus separe (comme avant) : c'est le moyen le plus simple et le plus sur.
 // =============================================================================
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -77,23 +78,38 @@ internal static class WindowInterop
         finally { Marshal.FreeHGlobal(mem); }
     }
 
+    private delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(IntPtr hWnd, System.Text.StringBuilder sb, int max);
+
     /// <summary>Fenêtre principale d'une AUTRE instance de Scandium déjà ouverte (zéro si aucune).</summary>
     public static IntPtr FindOtherWindow()
     {
+        IntPtr found = IntPtr.Zero;
         try
         {
             using Process me = Process.GetCurrentProcess();
-            Process[] all = Process.GetProcessesByName(me.ProcessName);
-            IntPtr found = IntPtr.Zero;
-            foreach (Process p in all)
+            var ids = new HashSet<uint>();
+            foreach (Process p in Process.GetProcessesByName(me.ProcessName))
             {
-                try { if (found == IntPtr.Zero && p.Id != me.Id) { p.Refresh(); if (p.MainWindowHandle != IntPtr.Zero) found = p.MainWindowHandle; } }
-                catch (Exception) { }
-                finally { p.Dispose(); }
+                try { if (p.Id != me.Id) ids.Add((uint)p.Id); } finally { p.Dispose(); }
             }
-            return found;
+            if (ids.Count == 0) return IntPtr.Zero;
+            EnumWindows((h, _) =>
+            {
+                GetWindowThreadProcessId(h, out uint pid);
+                if (!ids.Contains(pid) || !IsWindowVisible(h) || GetWindow(h, 4 /* GW_OWNER */) != IntPtr.Zero) return true;
+                var sb = new System.Text.StringBuilder(256);
+                GetClassNameW(h, sb, 256);
+                if (!sb.ToString().Contains("WinUIDesktopWin32WindowClass", StringComparison.Ordinal)) return true;     // fenêtre WinUI 3 (pas une boîte de dialogue ni un fantôme)
+                found = h;
+                return false;
+            }, IntPtr.Zero);
         }
-        catch (Exception) { return IntPtr.Zero; }
+        catch (Exception) { }
+        return found;
     }
 
     /// <summary>Met la fenetre au premier plan (ouverte, reduite ou derriere les autres).</summary>

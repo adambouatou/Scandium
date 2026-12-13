@@ -450,10 +450,8 @@ public sealed partial class MainWindow : Window
     private async Task<DocumentTab?> OpenUserFileAsync(string path)
     {
         path = IOPath.GetFullPath(path);
-        bool hasDocument = Tabs.TabItems.OfType<TabViewItem>().Any(t => t.Tag is DocumentTab);
         bool alreadyHere = Tabs.TabItems.OfType<TabViewItem>().Any(t => t.Tag is DocumentTab d && string.Equals(d.Path, path, StringComparison.OrdinalIgnoreCase));
-        // Une fenêtre sans document (page d'accueil seule) sert directement : pas de fenêtre supplémentaire pour rien.
-        if (Settings.OpenInNewTab || !hasDocument || alreadyHere) return await OpenPathAsync(path);
+        if (Settings.OpenInNewTab || alreadyHere) return await OpenPathAsync(path);
         if (!File.Exists(path) || !IsSupported(path)) return await OpenPathAsync(path);      // l'erreur habituelle s'affiche ici
         try
         {
