@@ -38,6 +38,21 @@ jobs:
       - name: Construire l'installeur (MSIX + Scandium-Setup)
         shell: pwsh
         run: ./msix/Build-Msix.ps1 -Version ${{ steps.ver.outputs.version }} -AutoInstall -NoExe
+      - name: Inspect resources.pri (icon diagnostics)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $mp = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter makepri.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          "makepri: $($mp.FullName)"
+          "stage files: " + (Get-ChildItem msix/package -File | Select-Object -ExpandProperty Name | Where-Object { $_ -match 'pri|exe|dll' } | Select-Object -First 12) -join ', '
+          "Assets in package: " + (Get-ChildItem msix/package/Assets).Count
+          foreach ($n in 'resources.pri','Scandium.pri') { if (Test-Path "msix/package/$n") { "$n size: " + (Get-Item "msix/package/$n").Length } else { "$n : MISSING" } }
+          & $mp.FullName dump /if msix/package/resources.pri /of pri-dump /o /dt detailed | Out-Host
+          $x = Get-Content pri-dump.xml -Raw
+          foreach ($k in 'Square44x44Logo','FileLogo','Square150x150Logo','targetsize','Scandium.ico') { "$k : " + ([regex]::Matches($x,$k)).Count }
+          Select-String -Path pri-dump.xml -Pattern 'Square44x44Logo|FileLogo' | Select-Object -First 12 | ForEach-Object { $_.Line.Trim().Substring(0, [Math]::Min(170, $_.Line.Trim().Length)) }
+          $sig = Get-AuthenticodeSignature msix/output/Scandium_*.msix
+          "msix signature: " + $sig.Status + " / " + $sig.SignerCertificate.Subject + " / EKU: " + (($sig.SignerCertificate.EnhancedKeyUsageList | ForEach-Object FriendlyName) -join ',')
       - name: Build Scandium-Setup.exe (single-file installer, Native AOT)
         shell: pwsh
         run: |
