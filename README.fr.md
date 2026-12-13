@@ -40,8 +40,8 @@ Pour signer avec votre propre certificat : `-PfxPath mon.pfx -PfxPassword ...`.
 Le workflow `.github/workflows/build.yml` fabrique l'installeur à chaque push et, pour une étiquette `vX.Y.Z`, le joint à une *Release* :
 
 ```powershell
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.0.1
+git push origin v0.1.0.1
 ```
 
 ## Organisation

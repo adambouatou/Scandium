@@ -7,6 +7,7 @@ A **fast, lightweight PDF reader** for Windows 10/11: [MuPDF](https://mupdf.com/
 Scandium follows the behavior of [SumatraPDF](https://www.sumatrapdfreader.org/) 3.6.1 (page layouts, zoom, scrolling, keyboard shortcuts, annotations) on top of the same engine, MuPDF, with a modern Windows 11 look. See [FEATURES.md](FEATURES.md).
 
 - Tabs, home page (recent files, favorites), annotations, search, several page layouts
+- Files open in a new tab or in a new window (setting), including several files opened at once from File Explorer
 - Light / dark theme (follows Windows by default); interface in French, English, Spanish and German
 - x64 only · .NET 8 · Windows App SDK 1.6 · self-contained (nothing else to install)
 
@@ -39,12 +40,17 @@ To sign with your own certificate: `-PfxPath my.pfx -PfxPassword ...`.
 
 ### Publish a release on GitHub
 
-The workflow `.github/workflows/build.yml` builds the installer on every push and, for a `vX.Y.Z` tag, attaches it to a GitHub *Release*:
+The workflow `.github/workflows/build.yml` builds the installer on every push (logic tests, MSIX package, `Scandium-Setup.exe`) and attaches it to a GitHub *Release* in two ways:
 
-```powershell
-git tag v0.1.0
-git push origin v0.1.0
-```
+- push a `vX.Y.Z` or `vX.Y.Z.W` tag (for example `v0.1.0.1`):
+
+  ```powershell
+  git tag v0.1.0.1
+  git push origin v0.1.0.1
+  ```
+- or run the workflow by hand (*Actions → Installeur MSIX → Run workflow*) and type the version in `release_version` (`0.1.0.1`).
+
+The release contains `Scandium-Setup.exe`, the `.msix` package and `Scandium.cer`. The package version is always four numbers (`0.1.0.1`).
 
 ## Project layout
 

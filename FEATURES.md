@@ -8,7 +8,7 @@ Scandium reproduces the reading logic of **SumatraPDF 3.6.1** on top of **MuPDF 
 - Ctrl + wheel: continuous zoom around the cursor. Rotation in 90° steps.
 - Colors: normal, inverted (night reading), sepia.
 - Presentation mode (F5) with white (W) / black (.) screen; full screen (F11).
-- Region rendering: only the visible part of a page is drawn (low memory use).
+- Tiled rendering like SumatraPDF: pages are drawn in screen-sized tiles, and the images of pages that are neither visible nor adjacent are released at once. The process memory is never forced out (no working-set trimming).
 
 ## Navigation
 - Next / previous / first / last page, go to page (Ctrl+G), back / forward between positions (Alt+Left / Alt+Right).
@@ -21,7 +21,8 @@ Scandium reproduces the reading logic of **SumatraPDF 3.6.1** on top of **MuPDF 
 
 ## Documents
 - Tabs (reorder, reopen closed tab, next / previous file in the folder), home page with recent files and favorites.
-- Side panel (F12): outline, thumbnails, favorites. Favorites per page (Ctrl+B).
+- Setting "Open in a new tab": on, a file opens in a new tab (a file launched from File Explorer joins the open window); off, in a new window. Several files opened at once from File Explorer end up as tabs of a single window.
+- Side panel (F12): outline and thumbnails. The outline follows the current page (SumatraPDF logic), keeps its expanded / collapsed state per document, wraps long titles and goes to the position of each entry on its page. Favorites (Ctrl+B) are on the home page.
 - Resume reading: page, position, zoom, layout and rotation are remembered for each file; open tabs are restored at startup.
 - Automatic reload when the file changes; password prompt for protected PDFs; document properties (Ctrl+D).
 - Annotations: highlight, underline, strike-out, notes, stamps and more; save with Ctrl+S.

@@ -1,4 +1,20 @@
 SCANDIUM - V3  (fonctions et logique de SumatraPDF 3.6.1, interface Fluent)
+=== VERSION 0.1.0.1 : MISES A JOUR ===
+- Nouveau paramètre (Paramètres > Ouverture des documents) « Ouvrir dans un nouvel onglet » : activé, un fichier s'ouvre dans un nouvel
+  onglet (un fichier lancé depuis l'Explorateur rejoint la fenêtre déjà ouverte) ; désactivé, dans une nouvelle fenêtre. Plusieurs fichiers
+  ouverts d'un coup depuis l'Explorateur donnent plusieurs onglets d'une seule fenêtre : le premier lancement devient la fenêtre « leader »,
+  les autres lui confient leurs fichiers (file d'attente %LOCALAPPDATA%\Scandium\open-queue.txt) et se ferment aussitôt, avant toute fenêtre.
+- Sommaire (panneau latéral) : liste construite par le code (titres à la ligne, flèches pour déplier / replier, Entrée / Espace / flèches au
+  clavier), sélection de la section courante comme SumatraPDF (sans déplier de force), état déplié mémorisé par document, et destination
+  exacte : page ET position sur la page (retrouvée en cherchant le titre, car la DLL ne renvoie que la page).
+- Mémoire : alignée sur SumatraPDF (tuiles de la taille de l'écran, pages éloignées libérées tout de suite) ; Scandium ne vide plus la
+  mémoire de travail du processus (SumatraPDF ne le fait pas non plus).
+- Icônes : tuile et atome recalibrés (barre des tâches, Démarrer, fichiers PDF, Scandium.exe).
+- Installeur : Scandium-Setup.exe (installeur autonome compilé en natif, publié avec le paquet .msix et le certificat) ; il autorise le
+  passage à une version plus ancienne. Numéro de version à quatre nombres (0.1.0.1) ; l'étiquette de release peut être v0.1.0.1.
+- Page d'accueil : désactivée, une page vide propose d'ouvrir un fichier ; la page Accueil seule ne peut pas être fermée.
+- Réglages retirés : barres de défilement, molette (1 cran = 1 page), panneau latéral (toujours disponible avec F12).
+
 === AUDIT DE L'INTERFACE (corrections) ===
 - Ctrl+W / Q ferment maintenant aussi l'onglet Accueil et l'onglet Paramètres (avant : sans effet, seuls les documents se fermaient).
 - Rechargement automatique : il fonctionne aussi quand un logiciel enregistre via un fichier temporaire puis le renomme (LaTeX, exports...) ;
@@ -123,7 +139,7 @@ RECHERCHE
 - Ctrl+F, F3 / Maj+F3, respect de la casse, résultats surlignés sur toutes les pages
   (le résultat courant en orange), retour au début / à la fin du document signalé.
 
-PANNEAU LATERAL (F12) : Sommaire (la section courante est suivie), Miniatures, Favoris.
+PANNEAU LATERAL (F12) : Sommaire (la section courante est suivie), Miniatures. Les favoris sont sur la page d'accueil.
 FAVORIS (Ctrl+B) : par page, regroupés par fichier, Suppr pour retirer.
 PAGE D'ACCUEIL : fichiers fréquemment lus avec vignettes ; épingler, retirer.
 ONGLETS : ouvrir plusieurs fichiers, fermer (autres / à droite / à gauche), réordonner,
@@ -210,7 +226,7 @@ DISPOSITIONS ET DEFILEMENT : meme fonctionnement que SumatraPDF 3.6.1
   - Boutons de la barre d'outils : "Ajuster a la largeur" = une page EN CONTINU + largeur ; "Ajuster a la page" =
     une page PAGE PAR PAGE + page entiere ; un second clic sur le meme bouton rend l'etat d'avant.
     (Ctrl+2 et Ctrl+0 ne changent que le zoom.)
-  - Molette, page par page : si la page tient a l'ecran (ou zoom "contenu"), 1 cran = 1 page (reglable : Parametres > Molette ; 3 crans = comme SumatraPDF) ; sinon elle
+  - Molette, page par page : si la page tient a l'ecran (ou zoom "contenu"), 1 cran = 1 page (1 cran = 1 page ; ce reglage n'existe plus dans les Parametres) ; sinon elle
     defile ligne par ligne (16 px, comme SumatraPDF ; 1 px en "Ajuster a la page") et, une fois au bord, le cran suivant tourne la page (en arrivant en bas de
     la precedente quand on remonte). Maj + molette = horizontal. Ctrl + molette = zoom. En continu : defilement.
   - Clavier : Haut/Bas defilent d'une ligne s'il y a de quoi defiler, sinon changent de page ; Gauche/Droite idem
@@ -264,7 +280,7 @@ INSTALLEUR (MSIX + assistant)
     double-clic sur  Build-Installer.bat
     - vérifie les outils et propose d'installer (winget) le SDK .NET 8 et le SDK Windows s'ils manquent ;
     - compile, crée le paquet .msix, le SIGNE (certificat auto-signé créé automatiquement, horodaté) et vérifie la signature ;
-    - assemble dans  msix\output  :  Scandium-Setup.exe (tout-en-un, signé), Scandium-Setup.bat, Scandium_0.1.0.0_x64.msix,
+    - assemble dans  msix\output  :  Scandium-Setup.exe (tout-en-un, signé), Scandium-Setup.bat, Scandium_0.1.0.1_x64.msix,
       Scandium.cer, Uninstall-Scandium.bat, Check-Prerequisites.bat.
     Avec votre propre certificat de signature de code :
       powershell -File msix\Build-Msix.ps1 -PfxPath mon.pfx -PfxPassword ...      (-AutoInstall : sans questions)
