@@ -1364,47 +1364,56 @@ public sealed partial class MainWindow : Window
     private DateTime _outlineKeepUntil;    // SumatraPDF « tocKeepSelection » : juste après un clic, la sélection reste sur l'entrée cliquée
 
     /// <summary>
-    /// Le moteur PDF livré renvoie parfois la page 0 pour TOUTES les entrées du sommaire (la destination n'est pas résolue) : le clic ne
-    /// changerait alors jamais de page. Dans ce cas seulement, on retrouve la page de chaque entrée en cherchant son titre dans le texte
-    /// du document (les entrées sont dans l'ordre du document : on repart de la page de l'entrée précédente).
+    /// Complète le sommaire (comme SumatraPDF, qui va à la page ET à la position de la destination) : le moteur PDF livré ne donne que la page,
+    /// et renvoie parfois la page 0 pour toutes les entrées. En arrière-plan, on cherche le titre de chaque entrée dans le texte :
+    /// - si aucune entrée n'a de page > 0 (destinations non résolues), la page est retrouvée ainsi (entrées dans l'ordre du document) ;
+    /// - la position verticale du titre sur sa page devient la destination (deux entrées d'une même page mènent à deux endroits).
     /// </summary>
     private async Task RepairOutlinePagesAsync(DocumentTab tab)
     {
         IReadOnlyList<OutlineEntry>? entries = tab.Outline;
-        if (tab.OutlineChecked || entries == null || entries.Count < 2) return;
+        if (tab.OutlineChecked || entries == null || entries.Count == 0) return;
         tab.OutlineChecked = true;
-        if (entries.Any(e => e.Page > 0)) return;            // les pages semblent correctes
+        bool findPages = entries.Count >= 2 && !entries.Any(e => e.Page > 0);
         PdfDocument doc = tab.Doc;
         try
         {
-            List<OutlineEntry> fixedList = await Task.Run(() =>
+            List<OutlineEntry> result = await Task.Run(() =>
             {
                 var res = new List<OutlineEntry>(entries.Count);
-                int from = 0, pages = doc.PageCount;
+                int from = 0, pages = doc.PageCount, done = 0;
                 foreach (OutlineEntry e in entries)
                 {
+                    if (done++ >= 600) { res.Add(e); continue; }                 // sommaires énormes : on s'arrête là (la page seule suffit)
                     string title = string.Join(" ", e.Title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
                     var needles = new List<string>();
                     if (title.Length >= 3) { needles.Add(title); if (title.Length > 40) needles.Add(title[..40]); if (title.Length > 20) needles.Add(title[..20]); }
-                    int found = -1;
+
+                    int page = e.Page;
+                    double y = -1;
                     foreach (string needle in needles)
                     {
-                        for (int p = from; p < pages && found < 0; p++)
-                            if (doc.SearchPageEx(p, needle, 1f, 0, false).Count > 0) found = p;
-                        if (found >= 0) break;
+                        int first = findPages ? from : Math.Max(0, e.Page), last = findPages ? pages : Math.Min(pages, e.Page + 1);
+                        if (!findPages && e.Page < 0) break;
+                        for (int p = first; p < last; p++)
+                        {
+                            IReadOnlyList<PixelRect> hits = doc.SearchPageEx(p, needle, 1f, 0, false);
+                            if (hits.Count > 0) { page = p; y = hits[0].Y0; break; }
+                        }
+                        if (y >= 0) break;
                     }
-                    res.Add(e with { Page = found });
-                    if (found >= 0) from = found;
+                    if (findPages && y < 0) page = -1;
+                    if (findPages && page >= 0) from = page;
+                    res.Add(e with { Page = page, DestY = y });
                 }
                 return res;
             });
-            if (fixedList.All(e => e.Page <= 0 && e.Page != -1) ) return;
-            tab.Outline = fixedList;
+            tab.Outline = result;
             tab.OutlineOpen.Clear();
-            Program.Trace("Sommaire : pages retrouvées par recherche de titre : " + string.Join(", ", fixedList.Take(8).Select(e => e.Page)));
+            Program.Trace("Sommaire : destinations retrouvées (page/y) : " + string.Join(", ", result.Take(8).Select(e => $"{e.Page}/{e.DestY:0}")));
             if (ReferenceEquals(CurrentTab, tab)) BuildOutlineTree(tab);
         }
-        catch (Exception ex) { Program.Trace("Sommaire : réparation des pages impossible : " + ex.Message); }
+        catch (Exception ex) { Program.Trace("Sommaire : destinations impossibles à retrouver : " + ex.Message); }
     }
 
     private void ClearOutline()
@@ -1497,7 +1506,7 @@ public sealed partial class MainWindow : Window
         Program.Trace($"Sommaire : clic « {row.Entry.Title} » -> page {row.Entry.Page + 1} (index {row.Entry.Page})");
         if (row.Entry.Page < 0) { ShowToast(L.T("Cette entrée du sommaire n'a pas de page de destination dans le fichier.")); return; }
         _outlineKeepUntil = DateTime.UtcNow.AddMilliseconds(800);
-        _viewer.GoToPage(row.Entry.Page + 1);
+        _viewer.GoToDestination(row.Entry.Page + 1, row.Entry.DestY);
     }
 
     private void OnOutlineItemClick(object sender, ItemClickEventArgs e)

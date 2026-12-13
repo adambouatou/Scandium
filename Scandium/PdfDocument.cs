@@ -118,7 +118,7 @@ internal enum OpenStatus { Ok = 0, PasswordRequired = 1, WrongPassword = 2, Erro
 internal sealed record PdfLink(bool External, int TargetPage, double TargetX, double TargetY, string Uri);
 
 /// <summary>Une entree du sommaire (signets) : titre, niveau d'imbrication, page (0-based, -1 = aucune).</summary>
-internal sealed record OutlineEntry(string Title, int Level, int Page)
+internal sealed record OutlineEntry(string Title, int Level, int Page, double DestY = -1)
 {
     // Le TreeView affiche Content.ToString() : on y met simplement le titre.
     public override string ToString() => Title;
