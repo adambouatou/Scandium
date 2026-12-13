@@ -73,7 +73,7 @@ APP = {
 
 def app_svg(N):
     if True:                                   # dessin d'origine, recadre sur la tuile (moins de marge)
-        s = app_src.replace('viewBox="0 0 64 64" width="64" height="64"', f'viewBox="9.2 9.2 45.6 45.6" width="{N}" height="{N}"')
+        s = app_src.replace('width="64" height="64"', f'width="{N}" height="{N}"', 1)
         assert f'width="{N}"' in s
         return s
     m, rc_, core, rings, sw, dr, gl = APP[max(k for k in APP if k <= N)]
@@ -107,7 +107,7 @@ def app_svg(N):
 # ------------------------------------------------------------------ icone des fichiers
 def file_svg(N):
     if True:
-        s = file_src.replace('viewBox="0 0 128 128" width="128" height="128"', f'viewBox="2.5 8 114 114" width="{N}" height="{N}"')
+        s = file_src.replace('width="128" height="128"', f'width="{N}" height="{N}"', 1)
         assert f'width="{N}"' in s
         # le texte "Sc" (police Arial) devient un trace vectoriel : rendu identique sur tous les systemes
         g = glyph(0, 0.1, 8.0)
