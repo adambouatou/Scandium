@@ -314,7 +314,7 @@
 
                 <Grid x:Name="OutlinePane" Grid.Row="1">
                     <ListView x:Name="OutlineList" SelectionMode="Single" IsItemClickEnabled="True"
-                              ItemClick="OnOutlineItemClick" KeyDown="OnOutlineKeyDown">
+                              ItemClick="OnOutlineItemClick" SelectionChanged="OnOutlineSelectionChanged" KeyDown="OnOutlineKeyDown">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>

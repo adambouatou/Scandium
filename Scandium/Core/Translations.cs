@@ -441,6 +441,7 @@ internal static class Translations
         ["Démarrage"] = new[] { "Startup", "Inicio", "Start" },
         ["Ouvrir dans un nouvel onglet"] = new[] { "Open in a new tab", "Abrir en una pestaña nueva", "In neuem Tab öffnen" },
         ["Activé : un fichier s'ouvre dans un nouvel onglet. Désactivé : dans une nouvelle fenêtre"] = new[] { "On: a file opens in a new tab. Off: in a new window", "Activado: un archivo se abre en una pestaña nueva. Desactivado: en una ventana nueva", "Ein: eine Datei öffnet sich in einem neuen Tab. Aus: in einem neuen Fenster" },
+        ["Cette entrée du sommaire n'a pas de page de destination dans le fichier."] = new[] { "This outline entry has no destination page in the file.", "Esta entrada del índice no tiene página de destino en el archivo.", "Dieser Eintrag des Inhaltsverzeichnisses hat keine Zielseite in der Datei." },
         ["Reprendre la lecture"] = new[] { "Resume reading", "Reanudar la lectura", "Lesen fortsetzen" },
         ["Revenir à la page, au zoom et à l'affichage où chaque document s'était arrêté"] = new[] { "Return to the page, zoom and view where each document was left", "Volver a la página, el zoom y la vista donde se dejó cada documento", "Zu Seite, Zoom und Ansicht zurückkehren, wo jedes Dokument beendet wurde" },
         ["Rouvrir les onglets au démarrage"] = new[] { "Reopen tabs at startup", "Reabrir las pestañas al iniciar", "Tabs beim Start wiederherstellen" },

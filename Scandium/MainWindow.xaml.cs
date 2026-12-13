@@ -1357,6 +1357,8 @@ public sealed partial class MainWindow : Window
 
     private readonly List<OutlineRow> _outlineRows = new();
     private readonly Dictionary<OutlineEntry, OutlineRow> _outlineByEntry = new();
+    private OutlineRow? _lastOutlineGo;
+    private DateTime _lastOutlineGoAt;
     private DateTime _chevronAt;           // dernier clic sur une flèche (ne doit pas aussi naviguer)
     private DateTime _outlineKeepUntil;    // SumatraPDF « tocKeepSelection » : juste après un clic, la sélection reste sur l'entrée cliquée
 
@@ -1384,6 +1386,7 @@ public sealed partial class MainWindow : Window
             _outlineRows.Add(row);
             _outlineByEntry[entry] = row;
         }
+        Program.Trace($"Sommaire : {entries.Count} entrée(s) ; pages = " + string.Join(", ", entries.Take(8).Select(e => e.Page)));
         EmptyOutlineText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         OutlineList.Visibility = entries.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         RefillOutlineList();
@@ -1406,7 +1409,9 @@ public sealed partial class MainWindow : Window
             row.View = BuildOutlineRowView(row);
             OutlineList.Items.Add(row.View);
         }
-        if (selected != null && _outlineByEntry.TryGetValue(selected, out OutlineRow? again) && again.View != null) OutlineList.SelectedItem = again.View;
+        _outlineSyncing = true;
+        try { if (selected != null && _outlineByEntry.TryGetValue(selected, out OutlineRow? again) && again.View != null) OutlineList.SelectedItem = again.View; }
+        finally { _outlineSyncing = false; }
     }
 
     private Grid BuildOutlineRowView(OutlineRow row)
@@ -1442,7 +1447,10 @@ public sealed partial class MainWindow : Window
 
     private void GoToOutlineRow(OutlineRow row)
     {
-        if (row.Entry.Page < 0) return;
+        if (ReferenceEquals(_lastOutlineGo, row) && (DateTime.UtcNow - _lastOutlineGoAt).TotalMilliseconds < 300) return;       // clic + sélection = une seule navigation
+        _lastOutlineGo = row; _lastOutlineGoAt = DateTime.UtcNow;
+        Program.Trace($"Sommaire : clic « {row.Entry.Title} » -> page {row.Entry.Page + 1} (index {row.Entry.Page})");
+        if (row.Entry.Page < 0) { ShowToast(L.T("Cette entrée du sommaire n'a pas de page de destination dans le fichier.")); return; }
         _outlineKeepUntil = DateTime.UtcNow.AddMilliseconds(800);
         _viewer.GoToPage(row.Entry.Page + 1);
     }
@@ -1451,6 +1459,16 @@ public sealed partial class MainWindow : Window
     {
         if ((DateTime.UtcNow - _chevronAt).TotalMilliseconds < 400) return;        // clic sur la flèche : seulement déplier / replier
         if ((e.ClickedItem as FrameworkElement)?.Tag is OutlineRow row) GoToOutlineRow(row);
+        else Program.Trace("Sommaire : clic sur un élément inconnu : " + e.ClickedItem?.GetType().Name);
+    }
+
+    // Comme SumatraPDF (TocTreeSelectionChanged) : un changement de sélection fait par l'utilisateur (souris ou clavier) navigue ;
+    // un changement fait par le programme (suivi de la page) ne navigue pas.
+    private bool _outlineSyncing;
+    private void OnOutlineSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_outlineSyncing) return;
+        if ((OutlineList.SelectedItem as FrameworkElement)?.Tag is OutlineRow row) GoToOutlineRow(row);
     }
 
     private void OnOutlineKeyDown(object sender, KeyRoutedEventArgs e)
@@ -1492,8 +1510,10 @@ public sealed partial class MainWindow : Window
         for (OutlineRow? p = row.Parent; p != null; p = p.Parent) if (!p.Expanded) target = p;
         if (target.View != null && !ReferenceEquals(OutlineList.SelectedItem, target.View))
         {
-            OutlineList.SelectedItem = target.View;
-            try { OutlineList.ScrollIntoView(target.View); } catch (Exception) { }
+            _outlineSyncing = true;
+            try { OutlineList.SelectedItem = target.View; OutlineList.ScrollIntoView(target.View); }
+            catch (Exception) { }
+            finally { _outlineSyncing = false; }
         }
     }
 
