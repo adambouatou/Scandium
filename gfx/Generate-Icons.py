@@ -212,23 +212,50 @@ def ico(images, path):
 
 
 def tiles(outdir):
-    """Logos du paquet MSIX : l'icone est redessinee a chaque taille (jamais agrandie ni reduite apres coup)."""
+    """Logos du paquet MSIX : l'icone est redessinee a chaque taille (jamais agrandie ni reduite apres coup).
+    Pour que Windows n'agrandisse jamais une image trop petite (icone floue), on fournit TOUTES les variantes :
+    scale-100/125/150/200/400 pour les tuiles, et targetsize-N (barre des taches, Demarrer, Alt+Tab...) + FileLogo (icone des fichiers)."""
     os.makedirs(outdir, exist_ok=True)
-    def put(name, w, h, icon):
+    def put(name, w, h, icon, fn=None):
+        fn = fn or app_svg
         im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
         tmp = os.path.join(outdir, '_t.png')
-        render(app_svg(icon), icon, tmp)
+        render(fn(icon), icon, tmp)
         ic = Image.open(tmp).convert('RGBA'); os.remove(tmp)
         im.paste(ic, ((w - icon) // 2, (h - icon) // 2), ic)
         im.save(os.path.join(outdir, name))
+
+    SCALES = (100, 125, 150, 200, 400)
+    TARGETS = (16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256)
+
+    # Icone de l'application (liste Demarrer, barre des taches, Alt+Tab, Explorateur)
     put('Square44x44Logo.png', 44, 44, 44)
-    for n in (16, 24, 32, 48, 256):
+    for sc in SCALES:
+        n = round(44 * sc / 100); put(f'Square44x44Logo.scale-{sc}.png', n, n, n)
+    for n in TARGETS:
         put(f'Square44x44Logo.targetsize-{n}.png', n, n, n)
         put(f'Square44x44Logo.targetsize-{n}_altform-unplated.png', n, n, n)
+        put(f'Square44x44Logo.targetsize-{n}_altform-lightunplated.png', n, n, n)
+
+    # Tuiles
     put('Square71x71Logo.png', 71, 71, 56)
     put('Square150x150Logo.png', 150, 150, 112)
     put('Wide310x150Logo.png', 310, 150, 112)
     put('StoreLogo.png', 50, 50, 50)
+    for sc in SCALES:
+        k = sc / 100
+        w71, w150, ww, hh, st = round(71 * k), round(150 * k), round(310 * k), round(150 * k), round(50 * k)
+        put(f'Square71x71Logo.scale-{sc}.png', w71, w71, round(56 * k))
+        put(f'Square150x150Logo.scale-{sc}.png', w150, w150, round(112 * k))
+        put(f'Wide310x150Logo.scale-{sc}.png', ww, hh, round(112 * k))
+        put(f'StoreLogo.scale-{sc}.png', st, st, st)
+
+    # Icone des fichiers associes (PDF, XPS, EPUB...) : dessin « document » de Scandium
+    put('FileLogo.png', 44, 44, 44, file_svg)
+    for sc in SCALES:
+        n = round(44 * sc / 100); put(f'FileLogo.scale-{sc}.png', n, n, n, file_svg)
+    for n in TARGETS:
+        put(f'FileLogo.targetsize-{n}.png', n, n, n, file_svg)
 
 
 if __name__ == '__main__':

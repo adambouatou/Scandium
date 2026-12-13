@@ -41,6 +41,7 @@
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="scandium">
             <uap:DisplayName>Document Scandium</uap:DisplayName>
+            <uap:Logo>Assets\FileLogo.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType>.pdf</uap:FileType>
               <uap:FileType>.xps</uap:FileType>

@@ -69,4 +69,12 @@
     </Content>
   </ItemGroup>
 
+  <!-- Logos du paquet MSIX (msix\Assets : toutes les tailles / échelles). Déclarés ici pour que resources.pri les indexe :
+       Windows choisit alors l'image exacte (échelle, targetsize) au lieu d'agrandir une image trop petite (icône floue). -->
+  <ItemGroup>
+    <Content Include="..\msix\Assets\*.png" Link="Assets\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>
