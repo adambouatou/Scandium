@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -38,6 +39,9 @@ public static class Program
     private static int Main(string[] args)
     {
         Trace("Main : debut");
+        // Fichiers lancés depuis l'Explorateur : on les confie à la fenêtre déjà ouverte AVANT de créer la moindre interface.
+        try { if (TryForwardToLeader(args)) return 0; }
+        catch (Exception ex) { Trace("Redirection vers la fenêtre existante impossible : " + ex.Message); }
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Trace("Fin du processus, code " + Environment.ExitCode);
         const int attempts = 5;
         for (int attempt = 1; ; attempt++)
@@ -116,6 +120,72 @@ public static class Program
             CrashLog.Show("Impossible de demarrer l'application", ex);
             return 1;
         }
+    }
+
+    // ---- une seule fenêtre « leader » reçoit les fichiers lancés depuis l'Explorateur ------------------------------
+    // Sélectionner N fichiers lance N processus à la fois. Chacun, AVANT de créer sa fenêtre : prend un verrou nommé bref, regarde s'il existe
+    // déjà un leader (un processus qui tient le mutex « Leader » jusqu'à sa fin) ; s'il y en a un et que l'option « Ouvrir dans un nouvel
+    // onglet » est active, il écrit ses fichiers dans la file d'attente et s'arrête aussitôt (quelques millisecondes, aucune fenêtre).
+    // Sinon il devient lui-même leader (premier arrivé) ou ouvre simplement sa propre fenêtre (option désactivée).
+    internal static bool IsLeader { get; private set; }
+    private static Mutex? _leaderMutex;
+
+    internal static string QueueFilePath =>
+        System.IO.Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? System.IO.Path.GetTempPath(), "Scandium", "open-queue.txt");
+
+    private static bool TryForwardToLeader(string[] args)
+    {
+        StartupOptions o = StartupOptions.Parse(args);
+        var files = o.Files.Where(System.IO.File.Exists).Select(System.IO.Path.GetFullPath).ToList();
+        try   // activation de fichier d'un paquet MSIX (au lieu de la ligne de commande)
+        {
+            var act = Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().GetActivatedEventArgs();
+            if (act.Kind == Microsoft.Windows.AppLifecycle.ExtendedActivationKind.File
+                && act.Data is Windows.ApplicationModel.Activation.IFileActivatedEventArgs fa)
+                foreach (Windows.Storage.IStorageItem f in fa.Files)
+                    if (!string.IsNullOrEmpty(f.Path) && System.IO.File.Exists(f.Path)) files.Add(System.IO.Path.GetFullPath(f.Path));
+        }
+        catch (Exception ex) { Trace("Activation de fichier illisible : " + ex.Message); }
+        files = files.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        ActivationFiles = files;
+
+        bool wantForward = files.Count > 0 && o.WindowPos == null && AppData.Load().Settings.OpenInNewTab;
+        using var gate = new Mutex(false, @"Local\Scandium.StartupLock");
+        bool locked = false;
+        try { locked = gate.WaitOne(15000); } catch (AbandonedMutexException) { locked = true; }
+        try
+        {
+            _leaderMutex = new Mutex(true, @"Local\Scandium.Leader", out bool created);
+            if (created) { IsLeader = true; Trace("Leader : cette instance recoit les fichiers de l'Explorateur"); return false; }
+            _leaderMutex.Dispose(); _leaderMutex = null;
+            if (!wantForward) return false;
+            foreach (string f in files) if (!EnqueueOpen(f)) return false;       // échec d'écriture : cette instance ouvre sa propre fenêtre
+            Trace($"Redirection : {files.Count} fichier(s) confie(s) a la fenetre existante");
+            return true;
+        }
+        finally { if (locked) { try { gate.ReleaseMutex(); } catch (Exception) { } } }
+    }
+
+    /// <summary>Fichiers reçus au lancement (ligne de commande ou activation de fichier), lus avant le démarrage de l'interface.</summary>
+    internal static System.Collections.Generic.List<string> ActivationFiles { get; private set; } = new();
+
+    internal static bool EnqueueOpen(string path)
+    {
+        string line = DateTime.UtcNow.Ticks + "\t" + path + "\n";
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(QueueFilePath)!);
+        for (int attempt = 0; attempt < 200; attempt++)
+        {
+            try
+            {
+                using var fs = new System.IO.FileStream(QueueFilePath, System.IO.FileMode.Append, System.IO.FileAccess.Write, System.IO.FileShare.None);
+                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(line);
+                fs.Write(bytes, 0, bytes.Length);
+                return true;
+            }
+            catch (System.IO.IOException) { Thread.Sleep(15 + attempt % 7 * 10); }
+            catch (Exception) { return false; }
+        }
+        return false;
     }
 
     [ThreadStatic] private static bool _inFirstChance;

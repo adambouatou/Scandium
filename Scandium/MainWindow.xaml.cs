@@ -349,37 +349,7 @@ public sealed partial class MainWindow : Window
 
         var files = opts.Files.Where(File.Exists).ToList();
 
-        // Option « Ouvrir dans un nouvel onglet » : un fichier lancé depuis l'Explorateur rejoint la fenêtre déjà ouverte.
-        // Plusieurs fichiers sélectionnés = plusieurs lancements simultanés : un verrou nommé les départage (le premier
-        // reste la fenêtre qui reçoit, les autres lui envoient leur fichier puis s'effacent).
-        bool fromExplorer = files.Count > 0 && Settings.OpenInNewTab && opts.WindowPos == null;
-        System.Threading.Mutex? gate = null;
-        bool hasGate = false;
-        try
-        {
-            if (fromExplorer)
-            {
-                gate = new System.Threading.Mutex(false, @"Local\Scandium.StartupLock");
-                try { hasGate = gate.WaitOne(10000); } catch (System.Threading.AbandonedMutexException) { hasGate = true; }
-                IntPtr other = WindowInterop.FindOtherWindow();
-                Program.Trace($"Explorateur : fichier(s) recu(s), fenetre existante = {other}");
-                if (other != IntPtr.Zero && files.All(f => IsSupported(f) && EnqueueOpen(f)))
-                {
-                    WindowInterop.BringToFront(other);
-                    try { AppWindow.Hide(); } catch (Exception) { }
-                    if (hasGate) { try { gate.ReleaseMutex(); } catch (Exception) { } hasGate = false; }
-                    Environment.Exit(0);       // cette instance n'a rien à enregistrer : on ne touche pas aux réglages partagés
-                    return;
-                }
-            }
-            WindowInterop.MarkReadyForFiles(Hwnd);      // à partir de maintenant, les autres lancements nous envoient leurs fichiers
-            StartOpenQueue();
-        }
-        finally
-        {
-            if (hasGate) { try { gate!.ReleaseMutex(); } catch (Exception) { } }
-            gate?.Dispose();
-        }
+        if (Program.IsLeader) StartOpenQueue();      // fenêtre qui reçoit les fichiers lancés depuis l'Explorateur (voir Program.TryForwardToLeader)
 
         bool alone = OtherWindowCount() == 0;
         if (files.Count == 0 && Settings.RestoreSession && alone)       // une 2e fenetre lancee a la main ne duplique pas les onglets deja ouverts
@@ -467,27 +437,8 @@ public sealed partial class MainWindow : Window
     // ---- file d'attente des fichiers lancés depuis l'Explorateur -------------------------------
     // Beaucoup de fichiers = beaucoup de lancements simultanés. Chacun note son fichier dans une petite file (un fichier texte,
     // écriture quasi instantanée) puis s'efface ; la fenêtre « leader » la lit toutes les 250 ms et ouvre les onglets un par un.
-    private string QueueFile => IOPath.Combine(IOPath.GetDirectoryName(_data.FilePath)!, "open-queue.txt");
     private DispatcherTimer? _queueTimer;
     private bool _drainingQueue;
-
-    private bool EnqueueOpen(string path)
-    {
-        string line = DateTime.UtcNow.Ticks + "\t" + IOPath.GetFullPath(path) + "\n";
-        for (int attempt = 0; attempt < 100; attempt++)
-        {
-            try
-            {
-                using var fs = new FileStream(QueueFile, FileMode.Append, FileAccess.Write, FileShare.None);
-                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(line);
-                fs.Write(bytes, 0, bytes.Length);
-                return true;
-            }
-            catch (IOException) { System.Threading.Thread.Sleep(20 + attempt % 5 * 10); }
-            catch (Exception) { return false; }
-        }
-        return false;
-    }
 
     private void StartOpenQueue()
     {
@@ -505,8 +456,8 @@ public sealed partial class MainWindow : Window
             string[] lines;
             try
             {
-                if (!File.Exists(QueueFile)) return;
-                using var fs = new FileStream(QueueFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                if (!File.Exists(Program.QueueFilePath)) return;
+                using var fs = new FileStream(Program.QueueFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
                 if (fs.Length == 0) return;
                 using var reader = new StreamReader(fs, System.Text.Encoding.UTF8, true, 1024, leaveOpen: true);
                 lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -515,15 +466,21 @@ public sealed partial class MainWindow : Window
             catch (IOException) { return; }          // en cours d'écriture par un autre lancement : au prochain tour
             catch (Exception) { return; }
 
-            bool any = false;
+            // Les chemins valides d'abord, puis ouverture : seul le dernier onglet est sélectionné (afficher chaque document pour rien coûte cher).
+            var paths = new List<string>();
             foreach (string line in lines)
             {
                 string[] parts = line.TrimEnd('\r').Split('\t', 2);
                 if (parts.Length != 2 || !long.TryParse(parts[0], out long ticks)) continue;
-                if (DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc) > TimeSpan.FromSeconds(60)) continue;      // trop ancien : ignoré
+                if (DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc) > TimeSpan.FromSeconds(120)) continue;      // trop ancien : ignoré
                 string path = parts[1];
                 if (!IOPath.IsPathRooted(path) || !IsSupported(path) || !File.Exists(path)) continue;
-                try { ImportReadingState(path); await OpenPathAsync(path); any = true; }
+                if (!paths.Contains(path, StringComparer.OrdinalIgnoreCase)) paths.Add(path);
+            }
+            bool any = false;
+            for (int i = 0; i < paths.Count; i++)
+            {
+                try { ImportReadingState(paths[i]); await OpenPathAsync(paths[i], select: i == paths.Count - 1); any = true; }
                 catch (Exception ex) { ShowToast(L.T("Erreur : ") + ex.Message); }
             }
             if (any) { Activate(); WindowInterop.BringToFront(Hwnd); }
