@@ -237,17 +237,20 @@ def tiles(outdir):
         put(f'Square44x44Logo.targetsize-{n}_altform-unplated.png', n, n, n)
         put(f'Square44x44Logo.targetsize-{n}_altform-lightunplated.png', n, n, n)
 
-    # Tuiles
-    put('Square71x71Logo.png', 71, 71, 56)
-    put('Square150x150Logo.png', 150, 150, 112)
-    put('Wide310x150Logo.png', 310, 150, 112)
+    # Tuiles : memes dimensions que SumatraPDF (src/gfx/appx : 44, 150, 310x150, 310x310) ; l'icone occupe ~88 % de la tuile
+    # (SumatraPDF : 132 px sur 150), au lieu de 75 % auparavant (icone qui paraissait petite).
+    put('Square71x71Logo.png', 71, 71, 62)
+    put('Square150x150Logo.png', 150, 150, 132)
+    put('Wide310x150Logo.png', 310, 150, 132)
+    put('Square310x310Logo.png', 310, 310, 200)
     put('StoreLogo.png', 50, 50, 50)
     for sc in SCALES:
         k = sc / 100
-        w71, w150, ww, hh, st = round(71 * k), round(150 * k), round(310 * k), round(150 * k), round(50 * k)
-        put(f'Square71x71Logo.scale-{sc}.png', w71, w71, round(56 * k))
-        put(f'Square150x150Logo.scale-{sc}.png', w150, w150, round(112 * k))
-        put(f'Wide310x150Logo.scale-{sc}.png', ww, hh, round(112 * k))
+        w71, w150, ww, hh, w310, st = round(71 * k), round(150 * k), round(310 * k), round(150 * k), round(310 * k), round(50 * k)
+        put(f'Square71x71Logo.scale-{sc}.png', w71, w71, round(62 * k))
+        put(f'Square150x150Logo.scale-{sc}.png', w150, w150, round(132 * k))
+        put(f'Wide310x150Logo.scale-{sc}.png', ww, hh, round(132 * k))
+        put(f'Square310x310Logo.scale-{sc}.png', w310, w310, round(200 * k))
         put(f'StoreLogo.scale-{sc}.png', st, st, st)
 
     # Icone des fichiers associes (PDF, XPS, EPUB...) : dessin « document » de Scandium
