@@ -30,8 +30,8 @@ jobs:
         shell: pwsh
         run: |
           $rel = "${{ github.event.inputs.release_version }}"
-          if ($env:GITHUB_REF -match '^refs/tags/v(\d+)\.(\d+)\.(\d+)') { $v = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"; $tag = "v$($Matches[1]).$($Matches[2]).$($Matches[3])" }
-          elseif ($rel -match '^(\d+)\.(\d+)\.(\d+)$') { $v = "$rel.0"; $tag = "v$rel" }
+          if ($env:GITHUB_REF -match '^refs/tags/v(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$') { $r = if ($Matches[4]) { $Matches[4] } else { "0" }; $v = "$($Matches[1]).$($Matches[2]).$($Matches[3]).$r"; $tag = $env:GITHUB_REF_NAME }
+          elseif ($rel -match '^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$') { $v = if ($Matches[4]) { $rel } else { "$rel.0" }; $tag = "v$rel" }
           else { $v = "0.1.0.$env:GITHUB_RUN_NUMBER"; $tag = "" }
           "version=$v" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT

@@ -348,6 +348,20 @@ public sealed partial class MainWindow : Window
         StartupOptions opts = App.Startup;
 
         var files = opts.Files.Where(File.Exists).ToList();
+
+        // Option « Ouvrir dans un nouvel onglet » : un fichier lancé depuis l'Explorateur rejoint la fenêtre déjà ouverte.
+        if (files.Count > 0 && Settings.OpenInNewTab && opts.WindowPos == null)
+        {
+            IntPtr other = WindowInterop.FindOtherWindow();
+            if (other != IntPtr.Zero && files.All(f => IsSupported(f) && WindowInterop.SendOpenRequest(other, Hwnd, IOPath.GetFullPath(f))))
+            {
+                WindowInterop.BringToFront(other);
+                try { AppWindow.Hide(); } catch (Exception) { }
+                Close();
+                return;
+            }
+        }
+
         bool alone = OtherWindowCount() == 0;
         if (files.Count == 0 && Settings.RestoreSession && alone)       // une 2e fenetre lancee a la main ne duplique pas les onglets deja ouverts
             files = Settings.Session.Concat(Settings.SessionPending).Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).ToList();
@@ -378,7 +392,7 @@ public sealed partial class MainWindow : Window
 
         IReadOnlyList<StorageFile> files = await picker.PickMultipleFilesAsync();
         if (files == null) return;
-        foreach (StorageFile f in files) await OpenPathAsync(f.Path);
+        foreach (StorageFile f in files) await OpenUserFileAsync(f.Path);
     }
 
     // Comme SumatraPDF : un nouvel onglet est la page d'accueil (fichiers frequemment lus), pas une boite de selection de fichier.
@@ -430,6 +444,29 @@ public sealed partial class MainWindow : Window
     }
 
     private readonly HashSet<string> _opening = new();
+
+    /// <summary>Ouverture demandée par l'utilisateur (sélecteur, accueil, favoris, glisser-déposer) :
+    /// nouvel onglet, ou nouvelle fenêtre si l'option « Ouvrir dans un nouvel onglet » est désactivée.</summary>
+    private async Task<DocumentTab?> OpenUserFileAsync(string path)
+    {
+        path = IOPath.GetFullPath(path);
+        bool hasDocument = Tabs.TabItems.OfType<TabViewItem>().Any(t => t.Tag is DocumentTab);
+        bool alreadyHere = Tabs.TabItems.OfType<TabViewItem>().Any(t => t.Tag is DocumentTab d && string.Equals(d.Path, path, StringComparison.OrdinalIgnoreCase));
+        // Une fenêtre sans document (page d'accueil seule) sert directement : pas de fenêtre supplémentaire pour rien.
+        if (Settings.OpenInNewTab || !hasDocument || alreadyHere) return await OpenPathAsync(path);
+        if (!File.Exists(path) || !IsSupported(path)) return await OpenPathAsync(path);      // l'erreur habituelle s'affiche ici
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+            psi.ArgumentList.Add(path);
+            SizeInt32 size = AppWindow.Size;
+            psi.ArgumentList.Add("-pos"); psi.ArgumentList.Add($"{AppWindow.Position.X + 40},{AppWindow.Position.Y + 40}");
+            psi.ArgumentList.Add("-size"); psi.ArgumentList.Add($"{size.Width},{size.Height}");
+            System.Diagnostics.Process.Start(psi);
+        }
+        catch (Exception ex) { ShowToast(L.T("Impossible d'ouvrir une nouvelle fenêtre : ") + ex.Message); }
+        return null;
+    }
 
     private async Task<DocumentTab?> OpenPathCoreAsync(string path, bool select, int? startPage, double? startZoom, PageArrangement? startView, bool? startContinuous)
     {
@@ -1113,7 +1150,7 @@ public sealed partial class MainWindow : Window
             IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
             bool any = false;
             foreach (IStorageItem item in items)
-                if (item is StorageFile f && IsSupported(f.Path)) { any = true; await OpenPathAsync(f.Path); }
+                if (item is StorageFile f && IsSupported(f.Path)) { any = true; await OpenUserFileAsync(f.Path); }
             if (!any && items.Count > 0) ShowToast(L.T("Le fichier est illisible, endommagé ou d'un format non pris en charge."));
         }
         finally { deferral.Complete(); }
@@ -1377,7 +1414,7 @@ public sealed partial class MainWindow : Window
     private async Task OpenFavoriteAsync(FavoriteEntry fav)
     {
         if (!File.Exists(fav.Path)) { ShowToast(L.T("Fichier introuvable : ") + fav.Path); return; }
-        DocumentTab? tab = await OpenPathAsync(fav.Path);
+        DocumentTab? tab = await OpenUserFileAsync(fav.Path);
         if (tab != null) _viewer.GoToPage(fav.Page);
     }
 
@@ -1638,7 +1675,7 @@ public sealed partial class MainWindow : Window
 
         Button card = NewCardButton(panel);
         ToolTipService.SetToolTip(card, path);
-        card.Click += async (_, _) => await OpenPathAsync(path);
+        card.Click += async (_, _) => await OpenUserFileAsync(path);
 
         var menu = new MenuFlyout();
         var pin = new MenuFlyoutItem { Text = rec.Pinned ? L.T("Désépingler") : L.T("Épingler en tête"), Icon = new FontIcon { Glyph = rec.Pinned ? "\uE77A" : "\uE718" } };

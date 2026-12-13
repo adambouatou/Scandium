@@ -302,6 +302,10 @@ public sealed partial class MainWindow
         zoom.SelectionChanged += (_, _) => { s.DefaultZoom = zoomValues[Math.Max(0, zoom.SelectedIndex)]; _data.Save(); };
         left.Children.Add(Card("\uE8A3", L.T("Zoom"), L.T("Niveau de zoom à l'ouverture"), zoom));
 
+        var inTab = Toggle(s.OpenInNewTab);
+        inTab.Toggled += (_, _) => { s.OpenInNewTab = inTab.IsOn; _data.Save(); };
+        left.Children.Add(Card("\uE8A7", L.T("Ouvrir dans un nouvel onglet"), L.T("Activé : un fichier s'ouvre dans un nouvel onglet. Désactivé : dans une nouvelle fenêtre"), inTab));
+
         // 5. Page d'accueil
         Section(L.T("Page d'accueil"), L.T("L'onglet Accueil s'ouvre avec le bouton « + » (Ctrl+T)."));
         var showHome = Toggle(s.ShowHome);
@@ -353,7 +357,7 @@ public sealed partial class MainWindow
 
         // ----- colonne de droite : a propos -----
         Version? v = typeof(MainWindow).Assembly.GetName().Version;
-        string version = v == null ? "0.1" : v.Build > 0 ? $"{v.Major}.{v.Minor}.{v.Build}" : $"{v.Major}.{v.Minor}";
+        string version = v == null ? "0.1" : v.Revision > 0 ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}.{v.Revision}" : v.Build > 0 ? $"{v.Major}.{v.Minor}.{v.Build}" : $"{v.Major}.{v.Minor}";
 
         var right = new StackPanel { Spacing = 10, Margin = new Thickness(0, 76, 0, 0) };
         Grid.SetColumn(right, 1);

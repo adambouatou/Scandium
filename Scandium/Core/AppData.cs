@@ -24,6 +24,7 @@ internal sealed class AppSettings
     public double DefaultZoom { get; set; } = Z.FitPage;     // pourcentage ou mode Z.Fit*
     public string Language { get; set; } = "Auto";            // Auto (langue de Windows) / fr / en / es / de
     public string Theme { get; set; } = "System";            // System / Light / Dark
+    public bool OpenInNewTab { get; set; } = true;           // un fichier ouvert depuis l'application s'ouvre dans un nouvel onglet (sinon : dans une nouvelle fenêtre)
     public bool ShowHome { get; set; } = true;               // "+" / Ctrl+T ouvre la page d'accueil (sinon : sélecteur de fichier)
     public bool ShowRecent { get; set; } = true;             // section "Récemment ouverts"
     public bool ShowFavoritesHome { get; set; } = true;      // section "Favoris"

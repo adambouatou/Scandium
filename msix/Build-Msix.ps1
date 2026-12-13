@@ -4,14 +4,14 @@
   Result: folder msix\output  (Scandium-Setup.exe, Scandium-Setup.bat, Scandium_<version>_x64.msix, Scandium.cer, Uninstall-Scandium.bat...)
 
   Parameters (all optional):
-    -Version      "0.1.0.0"          package version number (4 numbers)
+    -Version      "0.1.0.1"          package version number (4 numbers)
     -PfxPath      path to a code-signing .pfx certificate that YOU own (otherwise: a self-signed certificate is created)
     -PfxPassword  password of that .pfx
     -NoExe        do not build the IExpress Scandium-Setup.exe
     -AutoInstall  installs missing tools (.NET 8 SDK, Windows SDK) with winget without asking
 #>
 param(
-    [string]$Version = "0.1.0.0",
+    [string]$Version = "0.1.0.1",
     [string]$PfxPath = "",
     [string]$PfxPassword = "",
     [switch]$AutoInstall,

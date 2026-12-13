@@ -28,7 +28,7 @@ dotnet build Scandium.sln -c Debug -p:Platform=x64      # ou ouvrez Scandium.sln
 ### Fabriquer l'installeur MSIX
 
 ```powershell
-.\Build-Installer.bat          # ou : .\msix\Build-Msix.ps1 -Version 0.1.0.0
+.\Build-Installer.bat          # ou : .\msix\Build-Msix.ps1 -Version 0.1.0.1
 ```
 
 Résultat dans `msix\output` : `Scandium-Setup.exe`, `Scandium_<version>_x64.msix`, `Scandium.cer`, `Uninstall-Scandium.bat`…

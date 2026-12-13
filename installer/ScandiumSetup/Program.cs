@@ -73,7 +73,7 @@ internal static class Program
         // Anciennes versions (0.1.0 / 0.1.1) : autre identité de paquet, à retirer avant (leurs réglages sont dans le paquet).
         RunPowerShell($"Get-AppxPackage -Name {OldPackageName} | Remove-AppxPackage");
 
-        (int code, string output) = RunPowerShell($"Add-AppxPackage -Path '{msix.Replace("'", "''")}' -ErrorAction Stop");
+        (int code, string output) = RunPowerShell($"Add-AppxPackage -Path '{msix.Replace("'", "''")}' -ForceUpdateFromAnyVersion -ErrorAction Stop");
         if (code != 0)
         {
             string hint = output.Contains("0x80073CFB") || output.Contains("conflicts", StringComparison.OrdinalIgnoreCase)

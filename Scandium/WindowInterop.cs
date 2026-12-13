@@ -77,6 +77,25 @@ internal static class WindowInterop
         finally { Marshal.FreeHGlobal(mem); }
     }
 
+    /// <summary>Fenêtre principale d'une AUTRE instance de Scandium déjà ouverte (zéro si aucune).</summary>
+    public static IntPtr FindOtherWindow()
+    {
+        try
+        {
+            using Process me = Process.GetCurrentProcess();
+            Process[] all = Process.GetProcessesByName(me.ProcessName);
+            IntPtr found = IntPtr.Zero;
+            foreach (Process p in all)
+            {
+                try { if (found == IntPtr.Zero && p.Id != me.Id) { p.Refresh(); if (p.MainWindowHandle != IntPtr.Zero) found = p.MainWindowHandle; } }
+                catch (Exception) { }
+                finally { p.Dispose(); }
+            }
+            return found;
+        }
+        catch (Exception) { return IntPtr.Zero; }
+    }
+
     /// <summary>Met la fenetre au premier plan (ouverte, reduite ou derriere les autres).</summary>
     public static void BringToFront(IntPtr hwnd)
     {
