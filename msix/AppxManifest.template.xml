@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modèle du manifeste MSIX de Scandium. Build-Msix.ps1 remplace {{PUBLISHER}} et {{VERSION}}. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity Name="Scandium.PdfReader" Publisher="{{PUBLISHER}}" Version="{{VERSION}}" ProcessorArchitecture="x64"/>
+
+  <Properties>
+    <DisplayName>Scandium</DisplayName>
+    <PublisherDisplayName>Scandium</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22631.0"/>
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="fr-FR"/>
+    <Resource Language="en-US"/>
+    <Resource Language="es-ES"/>
+    <Resource Language="de-DE"/>
+  </Resources>
+
+  <Applications>
+    <Application Id="Scandium" Executable="Scandium.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Scandium"
+        Description="Lecteur PDF rapide et léger (MuPDF) au style Windows 11"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png"/>
+      </uap:VisualElements>
+
+      <Extensions>
+        <!-- Scandium apparaît dans « Ouvrir avec… » pour ces types de fichiers -->
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="scandium">
+            <uap:DisplayName>Document Scandium</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.pdf</uap:FileType>
+              <uap:FileType>.xps</uap:FileType>
+              <uap:FileType>.oxps</uap:FileType>
+              <uap:FileType>.epub</uap:FileType>
+              <uap:FileType>.mobi</uap:FileType>
+              <uap:FileType>.fb2</uap:FileType>
+              <uap:FileType>.cbz</uap:FileType>
+              <uap:FileType>.svg</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+  </Capabilities>
+</Package>

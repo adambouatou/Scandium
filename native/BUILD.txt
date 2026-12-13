@@ -1,0 +1,27 @@
+RECOMPILER MuPdfNative.dll (facultatif)  -  38 fonctions exportees : ouverture avec mot de passe,
+rendu par zone, liens, selection, recherche avec casse, zone de contenu, metadonnees,
+annotations (AnnotCount/Get/Create/CreateMarkup/Set/SetRectPx/Delete/Rects, SetHideAnnots, DocSave...)
+=======================================
+La DLL fournie a été construite avec MuPDF 1.28.7 par compilation croisée
+(zig/clang, Linux -> Windows x64, mêmes options ; la procédure mingw-w64 ci-dessous donne le même résultat), liée statiquement : elle ne dépend que de
+KERNEL32, ADVAPI32 et du runtime C universel de Windows 10/11 (api-ms-win-crt-*) : rien à installer.
+
+Commandes utilisées (depuis le dossier source de MuPDF) :
+
+  make -j2 build=release USE_SYSTEM_LIBS=no OS=MinGW \
+       CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ \
+       AR=x86_64-w64-mingw32-ar RANLIB=x86_64-w64-mingw32-ranlib \
+       HAVE_GLUT=no HAVE_X11=no HAVE_CURL=no XCFLAGS="-DARCH_HAS_SSE=0" libs
+
+  M=build/release
+  x86_64-w64-mingw32-g++ -O2 -shared -o MuPdfNative.dll MuPdfNative.cpp \
+       -Iinclude $M/libmupdf.a $M/libmupdf-third.a \
+       -static -static-libgcc -static-libstdc++ \
+       -lgdi32 -luser32 -ladvapi32 -lcomdlg32 -lshell32 -lole32 -lws2_32 \
+       -Wl,--gc-sections -Wl,-s
+
+Important : CXX doit pointer vers le g++ de mingw, sinon les fichiers C++
+(HarfBuzz) sont compilés pour Linux et l'édition de liens échoue.
+
+Avec Visual Studio, le fichier MuPdfNative.cpp se compile aussi tel quel
+(projet DLL C++ x64, /MT, liens libmupdf.lib libthirdparty.lib libresources.lib).

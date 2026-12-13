@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 52 52" width="48" height="48" role="img" aria-label="Icône d&#39;application Scandium 3D avec symbole Sc réduit et configuration électronique 2, 8, 9, 2" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    
+    <linearGradient id="sc3d-sm-bevel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95" />
+      <stop offset="50%" stop-color="#CBD5E1" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#64748B" stop-opacity="0.9" />
+    </linearGradient>
+
+    
+    <linearGradient id="sc3d-sm-face" x1="12%" y1="5%" x2="88%" y2="95%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92" />
+      <stop offset="40%" stop-color="#F1F5F9" stop-opacity="0.86" />
+      <stop offset="80%" stop-color="#E2E8F0" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#CBD5E1" stop-opacity="0.92" />
+    </linearGradient>
+
+    
+    <linearGradient id="sc3d-sm-glaze" x1="15%" y1="0%" x2="60%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+
+    
+    <linearGradient id="sc3d-sm-orbit" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#CBD5E1" />
+      <stop offset="35%" stop-color="#78868E" />
+      <stop offset="75%" stop-color="#475569" />
+      <stop offset="100%" stop-color="#94A3B8" />
+    </linearGradient>
+
+    
+    <radialGradient id="sc3d-sm-electron" cx="30%" cy="25%" r="72%">
+      <stop offset="0%" stop-color="#E2E8F0" />
+      <stop offset="35%" stop-color="#78868E" />
+      <stop offset="80%" stop-color="#475569" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </radialGradient>
+
+    
+    <radialGradient id="sc3d-sm-ruby" cx="30%" cy="24%" r="72%">
+      <stop offset="0%" stop-color="#FFB3C1" />
+      <stop offset="22%" stop-color="#FF4D6D" />
+      <stop offset="58%" stop-color="#E11D48" />
+      <stop offset="88%" stop-color="#881337" />
+      <stop offset="100%" stop-color="#4C0519" />
+    </radialGradient>
+
+    
+    <filter id="sc3d-sm-tile-shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#0F172A" flood-opacity="0.22" />
+    </filter>
+
+    <filter id="sc3d-sm-atom-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0.5" dy="1.0" stdDeviation="0.8" flood-color="#0F172A" flood-opacity="0.18" />
+    </filter>
+
+    <filter id="sc3d-sm-core-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0.5" dy="1.3" stdDeviation="1.1" flood-color="#4C0519" flood-opacity="0.36" />
+    </filter>
+
+    <filter id="sc3d-sm-glyph-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0.35" stdDeviation="0.25" flood-color="#4C0519" flood-opacity="0.65" />
+    </filter>
+  </defs>
+
+  
+  <g id="sc3d-sm-tile-layer" filter="url(#sc3d-sm-tile-shadow)">
+    
+    <rect x="10" y="10.6" width="44" height="44" rx="11" ry="11" fill="#64748B" fill-opacity="0.32" />
+
+    
+    <rect x="10" y="10" width="44" height="44" rx="11" ry="11" fill="url(#sc3d-sm-face)" stroke="url(#sc3d-sm-bevel)" stroke-width="1.2" />
+
+    
+    <path d="M 21 10.6 H 43 Q 53.4 10.6 53.4 21 V 24.8 Q 33 21.4 10.6 25.8 V 21 Q 10.6 10.6 21 10.6 Z" fill="url(#sc3d-sm-glaze)" />
+
+    
+    <rect x="11.1" y="11.1" width="41.8" height="41.8" rx="10" ry="10" fill="none" stroke="#FFFFFF" stroke-width="0.65" stroke-opacity="0.78" />
+  </g>
+
+  
+  <g id="sc3d-sm-atom" filter="url(#sc3d-sm-atom-shadow)">
+    
+    <circle cx="32" cy="32" r="6.8" fill="none" stroke="url(#sc3d-sm-orbit)" stroke-width="0.72" />
+    <circle cx="32" cy="32" r="9.2" fill="none" stroke="url(#sc3d-sm-orbit)" stroke-width="0.72" />
+    <circle cx="32" cy="32" r="11.6" fill="none" stroke="url(#sc3d-sm-orbit)" stroke-width="0.72" />
+    <circle cx="32" cy="32" r="14.0" fill="none" stroke="url(#sc3d-sm-orbit)" stroke-width="0.72" />
+
+    
+    <g id="sc3d-sm-shell-1">
+      <circle cx="32" cy="25.2" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="31.78" cy="24.98" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="32" cy="38.8" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="31.78" cy="38.58" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+    </g>
+
+    
+    <g id="sc3d-sm-shell-2">
+      <circle cx="32" cy="22.8" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="31.78" cy="22.58" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="38.51" cy="25.49" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="38.29" cy="25.27" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="41.2" cy="32" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="40.98" cy="31.78" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="38.51" cy="38.51" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="38.29" cy="38.29" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="32" cy="41.2" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="31.78" cy="40.98" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="25.49" cy="38.51" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="25.27" cy="38.29" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="22.8" cy="32" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="22.58" cy="31.78" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="25.49" cy="25.49" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="25.27" cy="25.27" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+    </g>
+
+    
+    <g id="sc3d-sm-shell-3">
+      <circle cx="32" cy="20.4" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="31.78" cy="20.18" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="39.76" cy="23.38" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="39.54" cy="23.16" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="43.35" cy="29.59" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="43.13" cy="29.37" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="42.6" cy="36.72" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="42.38" cy="36.5" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="37.45" cy="42.24" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="37.23" cy="42.02" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="26.55" cy="42.24" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="26.33" cy="42.02" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="21.4" cy="36.72" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="21.18" cy="36.5" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="20.65" cy="29.59" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="20.43" cy="29.37" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+
+      <circle cx="24.24" cy="23.38" r="0.78" fill="url(#sc3d-sm-electron)" />
+      <circle cx="24.02" cy="23.16" r="0.23" fill="#FFFFFF" fill-opacity="0.85" />
+    </g>
+
+    
+    <g id="sc3d-sm-shell-4">
+      <circle cx="32" cy="18.0" r="0.82" fill="url(#sc3d-sm-electron)" />
+      <circle cx="31.77" cy="17.77" r="0.24" fill="#FFFFFF" fill-opacity="0.88" />
+
+      <circle cx="32" cy="46.0" r="0.82" fill="url(#sc3d-sm-electron)" />
+      <circle cx="31.77" cy="45.77" r="0.24" fill="#FFFFFF" fill-opacity="0.88" />
+    </g>
+
+    
+    <g id="sc3d-sm-core" filter="url(#sc3d-sm-core-shadow)">
+      <circle cx="32" cy="32" r="5.1" fill="url(#sc3d-sm-ruby)" />
+
+      
+      <ellipse cx="30.1" cy="29.3" rx="2.15" ry="1.3" transform="rotate(-26 30.1 29.3)" fill="#FFFFFF" fill-opacity="0.54" />
+
+      
+      <g transform="translate(32 32) scale(0.78) translate(-32 -32)">
+        <g id="sc3d-sm-symbol" fill="#FFFFFF" fill-opacity="0.98" filter="url(#sc3d-sm-glyph-shadow)">
+          
+          <path d="M 28.0 33.6 H 29.1 C 29.2 34.0 29.5 34.2 30.0 34.2 C 30.5 34.2 30.8 34.0 30.8 33.5 C 30.8 33.1 30.5 32.8 29.8 32.6 L 29.5 32.5 C 28.7 32.2 28.3 31.8 28.3 31.1 C 28.3 30.3 29.0 29.8 30.0 29.8 C 31.0 29.8 31.7 30.3 31.8 31.1 H 30.7 C 30.6 30.7 30.3 30.6 30.0 30.6 C 29.6 30.6 29.3 30.8 29.3 31.1 C 29.3 31.4 29.6 31.6 30.2 31.8 L 30.6 31.9 C 31.4 32.2 31.9 32.7 31.9 33.4 C 31.9 34.3 31.1 34.9 30.0 34.9 C 28.9 34.9 28.2 34.4 28.0 33.6 Z" />
+          
+          <path d="M 34.5 31.1 C 35.4 31.1 36.1 31.6 36.3 32.4 H 35.2 C 35.1 32.1 34.8 31.9 34.5 31.9 C 33.9 31.9 33.6 32.3 33.6 33.0 C 33.6 33.6 33.9 34.1 34.5 34.1 C 34.8 34.1 35.1 33.9 35.2 33.6 H 36.3 C 36.1 34.4 35.4 34.9 34.5 34.9 C 33.3 34.9 32.5 34.1 32.5 33.0 C 32.5 31.9 33.3 31.1 34.5 31.1 Z" />
+        </g>
+      </g>
+    </g>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4ODMyMGRiMi04YjAwLTQ4MjAtOTA3OS05YjI0NjdmZjY0MjAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaF/QZtD2bUZd2hW5Uj5mpTEAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpiNDdjMTg2Yy1mZmM2LTQwZTQtOTVjOS03Y2VhNDYwOWZlNDBscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoaSYd6xpuDryUcdtxWWrukAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggN9Vh3ueIYa1yIvnxbAK6MhkkDR+uRNSDEm/kdbkj4jekZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaHBMxe0PR6a9t7wzPnidjR8AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIA0Lsy4s8ZBpLf9DQt+rBJR83B/oPzIKdllK5J4DC+8EZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSLeZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjg4MzIwZGIyLThiMDAtNDgyMC05MDc5LTliMjQ2N2ZmNjQyMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjgyMmQ4NDljLTg0OTQtNDMyMC1hZGQyLTMzODdiMzg0M2ZjMXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA31WHe54hhrXIi+fFsAroyGSQNH65E1IMSb+R1uSPiN6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggpgSW3h/TAuirOc6DxmsWJLFNmpqrZ8ccy2yUZv87dbeiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggQR85a+10PXCeCG2o/zeSn9uk6d7IcHshnPoRGDQlv+p0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQHlUW0qbWkmWn2lpJWskm7+T7z1af41+as6t6ZLd68vBGMwHyWSgtIh/qJ1BPOZVMUx7bTC/niBlNp17q7lPWW0=</c2pa:manifest></metadata></svg>

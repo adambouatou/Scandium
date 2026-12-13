@@ -1,0 +1,284 @@
+SCANDIUM - V3  (fonctions et logique de SumatraPDF 3.6.1, interface Fluent)
+=== AUDIT DE L'INTERFACE (corrections) ===
+- Ctrl+W / Q ferment maintenant aussi l'onglet Accueil et l'onglet Paramètres (avant : sans effet, seuls les documents se fermaient).
+- Rechargement automatique : il fonctionne aussi quand un logiciel enregistre via un fichier temporaire puis le renomme (LaTeX, exports...) ;
+  deux rechargements du même onglet ne peuvent plus se chevaucher.
+- Menus (barre de menus et menu « … ») : les commandes impossibles à ce moment (pas de document, impression en cours...) sont grisées.
+- Page Paramètres : elle est reconstruite à chaque affichage, donc un réglage changé entre-temps (F8, F12, menus) n'apparaît plus avec son ancienne valeur ;
+  le bouton « Redémarrer » reste affiché après un changement de langue.
+- Dates (« hier », « 12 déc. 2026 ») : dans la langue de l'interface (le mode sans ICU ne donnait que des noms de mois anglais).
+- Fermer deux fois le même onglet pendant la question « enregistrer ? » ne le ferme plus deux fois ; une miniature dont le rendu a été annulé est réessayée.
+- La barre d'outils ne laisse plus les boutons précédent/suivant de la recherche affichés de force si la mesure échoue.
+
+Corrections supplementaires : en mode presentation, l'ecran blanc/noir se quitte avec n'importe quelle touche (sans tourner la page) ; Ctrl+molette ne zoome plus en presentation ; l'affichage d'un resultat de recherche est sans risque si le document a ete recharge entre-temps.
+
+Glisser-deposer des onglets : Echap (ou perte de la souris) pendant le glisser remet maintenant l'onglet a sa place d'origine ; avant, il gardait la position atteinte.
+
+Onglets en evidence : apres un changement d'onglet ou un deplacement par glisser, l'etat visuel de chaque onglet est recalcule tout de suite puis 120 ms plus tard (le controle le modifiait parfois avec retard : deux onglets restaient en evidence).
+
+Pages invalides : une page de taille nulle ou illisible dans un PDF endommage est traitee comme une page A4 (avant : zoom nul et defilement faux). Un test aleatoire de 4000 documents (zoom, rotation, modes d'affichage, navigation) ne trouve plus d'anomalie avec des tailles de page normales.
+
+Correction de compilation : 5 declarations manquantes ajoutees (DocumentViewer._scroller, DocumentTab.Outline, MuPdfNative.AnnotDelete et SetHideAnnots, WindowInterop.DestroyWindow). Le message 'executable de debogage introuvable' de Visual Studio venait uniquement de cet echec de compilation.
+
+Onglets : (1) chaque onglet recoit maintenant un etat visuel impose (un seul selectionne, au plus un survole) au lieu de laisser le survole a l'etat natif ; (2) tous les onglets, y compris Accueil et Parametres, ont le glisser-deposer de Windows desactive (plus d'icone 'interdit' / 'Deplacer' systeme).
+
+Diagnostic du demarrage : %LOCALAPPDATA%\Scandium\startup.log note chaque etape (Main, Application.Start, App, OnLaunched, fenetre affichee, fin du processus). Si Scandium se ferme sans message, la DERNIERE ligne de ce fichier dit jusqu'ou le demarrage est alle. crash.log contient maintenant la pile complete des exceptions de demarrage.
+
+Glisser un onglet Accueil ou Parametres : ils ne sortent pas de la barre, donc ils restent visibles (avant, ils disparaissaient de la barre et la page Parametres restait affichee sans onglet selectionne), sans image qui suit le curseur ; ils se reordonnent seulement dans la barre.
+
+Onglets : un filet de securite recale l'etat visuel de chaque onglet 5 fois par seconde (un seul selectionne, au plus un survole), quel que soit l'evenement qui a laisse un onglet blanc.
+
+- Onglet "blanc" persistant : cause trouvee (etat DragDropVisualVisible reste actif apres un glisser) ; il est maintenant remis a "non visible" sur tous les onglets.
+- Mode sombre, page d'accueil : le fond clair du conteneur de chaque vignette (survol / selection du GridView) est supprime ; seule la carte Fluent (contour accent au survol) reste.
+- Mode sombre, cartes de l'accueil : couleurs de survol / appui / texte definies explicitement par theme (plus de fond gris clair ni de texte attenue).
+- Mode sombre : les couleurs Fluent construites en code (fonds, contours, textes secondaires, avertissements, apercu d'impression, vignettes) ont des valeurs explicites clair/sombre au lieu d'etre lues dans les ressources.
+- Theme Clair/Sombre force : applique des le demarrage a toute l'application (menus, infobulles, dialogues, titre) et non plus seulement a la fenetre.
+- Image de l'onglet qui suit le curseur : posee sur un fond uni du theme (elle etait transparente en mode sombre) ; infobulles : style complet a fond uni.
+- Theme : Parametres > General > Theme (Suivre Windows / Clair / Sombre). "Sombre" applique le theme sombre de Windows a toute l'application ; la fenetre change tout de suite, un bouton Redemarrer applique aussi menus et infobulles.
+- Theme sombre / clair : styles et acrylique standard de Windows partout (notification, bulle d'infos, infobulles, menus), sans couleur personnalisee : le changement de theme met tout a jour sans defaut d'affichage.
+- Un clic gauche sur une image ne la selectionne plus (la page se deplace comme ailleurs) ; la copie d'image reste disponible par clic droit > Copier l'image.
+- Page Parametres : noms et descriptions reecrits (plus clairs et plus courts), avec leurs traductions EN / ES / DE ; Theme devient Apparence ; Affichage des documents devient Ouverture des documents.
+- Theme sombre : celui de Windows (fenetre en Mica, comme le theme clair).
+- Diagnostic-Demarrage.bat : si Scandium plante avant de s'afficher (code 0xe0434352), il lance l'exe compile et ecrit host-trace.log et stderr.log dans %LOCALAPPDATA%\Scandium (la cause exacte).
+- Infobulles : style et acrylique du systeme Windows, sans couleur personnalisee ; chaque infobulle suit seulement le theme de la fenetre.
+- Cartes de l'accueil : couleurs systeme Windows (style HomeCard), mises a jour en direct au changement de theme.
+- Nettoyage : journal de diagnostic des onglets (tabs.log) et code devenu inutile supprimes.
+- Optimisation : les veilles periodiques (onglets, infobulles) ne tournent plus quand la fenetre est en arriere-plan, et la veille des infobulles ne fait rien quand le theme de la fenetre est celui de l'application.
+- Demarrage : si Windows analyse encore les fichiers d'une compilation toute fraiche (plantage 0xe0434352 sans journal), le chargement est reessaye jusqu'a 5 fois (1,5 s entre chaque essai) et chaque echec est note dans startup.log.
+- Theme : tout l'application suit le theme par defaut de Windows ; seule la notification (message en bas a gauche) a un fond propre, sombre / clair, mis a jour en direct.
+=== SCANDIUM : NOM, ICONES, PAGE PARAMETRES ===
+- Tout porte maintenant le nom Scandium : exécutable (Scandium.exe), projet (Scandium.sln), dossier des sources et des données
+  (%LOCALAPPDATA%\Scandium\). Au premier lancement, l'ancien dossier %LOCALAPPDATA%\FluentPdfReader\ est renommé automatiquement :
+  vos favoris, réglages, historique et miniatures sont conservés.
+- Icônes : organisées comme le dossier gfx\ de SumatraPDF, à la racine de la solution :
+    gfx\Scandium.ico      icône de l'application (exécutable, fenêtre, barre des tâches, accueil) ; référencée par le projet.
+    gfx\ScandiumDoc.ico   icône des fichiers (équivalent de PdfDoc.ico), à utiliser si vous associez Scandium aux PDF.
+    gfx\png\             un PNG par taille (Scandium-16x16x32.png ... 256x256x32.png), comme dans Sumatra.
+    gfx\svg\             vos deux SVG d'origine, intacts ; svg\par-taille\ contient le dessin adapté à chaque taille.
+    gfx\Generer-Icones.py régénère tout (ICO, PNG, logos MSIX) à partir des SVG (Python 3, Pillow, rsvg-convert).
+  Le dessin de vos deux SVG est conservé tel quel (orbites, électrons, « Sc », dégradés, ombres). Seuls le recadrage (la tuile
+  remplit son carré au lieu de laisser 11 px de marge), la conversion et la taille changent. Comme dans Sumatra, chaque taille
+  est produite séparément (16, 20, 24, 32, 40, 48, 64, 96, 128, 256 px : 100 %, 125 %, 150 %, 200 % d'échelle Windows) :
+  rendu vectoriel direct dès 96 px ; en dessous, rendu 4 fois plus grand puis réduction Lanczos et léger renforcement de netteté.
+  Les tailles jusqu'à 48 px sont en BMP 32 bits, les autres en PNG. Les logos MSIX (msix\Assets) sont produits de la même façon.
+  Limite physique : à 16-24 px le détail fin (orbites, électrons) ne peut pas rester net ; il se fond en un halo gris autour de la bille.
+  Dans l'application, les onglets gardent leur petite icône Fluent habituelle.
+- Paramètres (Ctrl+, ou menu Outils) : un onglet à part (distinct de « Accueil »), page complète comme dans le Bloc-notes de Windows 11 (flèche de retour, cartes
+  par thème) et, à droite, « À propos de cette application ». Les réglages s'appliquent immédiatement, sans bouton
+  Enregistrer. Échap, la flèche ou un clic sur un onglet ferment la page.
+
+=== LANGUES ===
+- Français (par défaut), English, Español, Deutsch. Paramètres > Apparence > Langue : « Automatique (Windows) » suit la
+  langue de Windows (français si elle n'est pas gérée). Le changement s'applique au redémarrage : le bouton
+  « Redémarrer » relance Scandium avec les mêmes documents (la question « enregistrer les annotations ? » est posée avant).
+- Tout le texte français du code passe par L.T("…") / L.F($"…") ; les traductions sont dans
+  Scandium\Core\Translations.cs (une ligne = une phrase : anglais, espagnol, allemand). Une phrase sans traduction
+  reste en français. Les textes écrits dans MainWindow.xaml sont traduits au démarrage par UiLocalizer.cs.
+- Ajouter une langue : une entrée dans L.Languages (Core\L.cs), une valeur de plus à chaque ligne de Translations.cs.
+- Non traduits : le journal d'erreurs technique (crash.log) et les noms d'icônes/tampons PDF (Comment, Draft… : noms du standard PDF).
+
+=====================================================================================
+Lecteur de documents pour Windows 11 : WinUI 3, fond Mica, thème clair / sombre,
+moteur MuPDF 1.28.7. Les fonctions de lecture de SumatraPDF sont reproduites avec
+la même logique (mise en page, zoom, défilement, raccourcis, annotations) ; la
+traduction n'est volontairement pas reprise.
+
+LANCER (3 actions)
+------------------
+1. Décompressez dans un chemin court, par exemple C:\dev\Scandium_V3
+2. Double-cliquez sur Scandium.sln (Visual Studio 2022, charge de travail
+   "Développement .NET Desktop").
+3. "x64" dans la barre du haut, puis F5. (Internet au premier build : Windows App SDK.)
+MuPdfNative.dll est déjà compilée. Alternative : SDK .NET 8 + double-clic sur Lancer.bat.
+Pour mesurer la mémoire : compilez en Release et lancez avec Ctrl+F5.
+
+CE QUI EST REPRODUIT DE SUMATRAPDF
+----------------------------------
+AFFICHAGE (mêmes modes et même algorithme de mise en page que DisplayModel.cpp)
+- Une page, deux pages, livre (couverture seule), chacun en défilement continu ou non.
+- Lecture de droite à gauche (manga / bandes dessinées).
+- Zoom 8,33 % à 6400 % ; Ajuster à la page, à la largeur, au contenu (marges blanches
+  rognées) ; mêmes pas de zoom que SumatraPDF (Ctrl +/-), avec "Ajuster..." comme étapes.
+- Ctrl + molette : zoom continu autour du curseur (comme SumatraPDF 3.6 : les crans d'un meme geste s'additionnent). Rotation de 90° en 90°.
+- Couleurs : normales, inversées (lecture de nuit), sépia.
+- Mode présentation (F5) avec écran blanc (W) / noir (.), plein écran (F11).
+- Rendu par zone : seule la partie visible d'une page est dessinée (économie de RAM).
+
+NAVIGATION
+- Page suivante / précédente / première / dernière, Aller à la page (Ctrl+G), numéro saisi.
+- Retour / Avancer entre positions (Alt+Gauche / Alt+Droite, Retour arrière), mémorisés
+  à chaque saut : lien, sommaire, recherche, aller à la page.
+- Défilement clavier : J K H L, flèches, demi-page, écran (Espace, Maj+Espace, PgSuiv...).
+- Molette en mode non continu : tourne la page au bord, comme SumatraPDF.
+- Liens : internes (saut + retour possible) et web (http, https, mailto seulement).
+  Afficher les liens (rectangles), copier l'adresse d'un lien (clic droit).
+
+SELECTION ET COPIE
+- Texte : glisser, double clic = mot, triple clic = ligne, sur PLUSIEURS pages.
+- Ctrl + glisser : zone rectangulaire (copie le texte ET l'image de la zone).
+- Clic sur une image : sélectionnée, Ctrl+C la copie. Ctrl+A tout sélectionner.
+- Glisser sur une zone sans texte : déplace la page. Maj + glisser ou bouton du milieu aussi.
+
+RECHERCHE
+- Ctrl+F, F3 / Maj+F3, respect de la casse, résultats surlignés sur toutes les pages
+  (le résultat courant en orange), retour au début / à la fin du document signalé.
+
+PANNEAU LATERAL (F12) : Sommaire (la section courante est suivie), Miniatures, Favoris.
+FAVORIS (Ctrl+B) : par page, regroupés par fichier, Suppr pour retirer.
+PAGE D'ACCUEIL : fichiers fréquemment lus avec vignettes ; épingler, retirer.
+ONGLETS : ouvrir plusieurs fichiers, fermer (autres / à droite / à gauche), réordonner,
+  Ctrl+Tab, rouvrir le dernier fermé (Ctrl+Maj+T), fichier suivant / précédent du dossier.
+GLISSER-DEPOSER de fichiers ; ligne de commande : fichier.pdf -page 12 -zoom fitwidth
+  -view book -presentation -fullscreen -invert-colors.
+REPRISE DE LECTURE : page, position, zoom, affichage, rotation de chaque fichier ;
+  les onglets sont rouverts au démarrage.
+RECHARGEMENT AUTOMATIQUE quand le fichier est modifié (R pour forcer).
+MOT DE PASSE demandé pour les PDF protégés.
+PROPRIETES (Ctrl+D), Enregistrer sous (Ctrl+S), Afficher dans l'Explorateur, copier le chemin.
+IMPRESSION (Ctrl+P) : boîte Fluent (imprimante, préférences du pilote, format du papier,
+  pages "1-5, 8", pages paires/impaires, ordre inverse, copies assemblées ou non, orientation,
+  couleur / noir et blanc, recto verso, 1/2/4/6/9 pages par feuille, cadre autour des pages,
+  échelle (réduire / ajuster / 100 % / pourcentage libre), aperçu de la feuille). L'impression elle-même reste en GDI (CreateDC, StartDoc, StretchDIBits,
+  EndPage, EndDoc). Les copies sont gérées par l'application (le pilote reçoit 1 exemplaire).
+  Le bouton "Préférences de l'imprimante" ouvre la fenêtre du pilote : son style dépend du
+  fabricant de l'imprimante.
+  Les options dépendent de l'imprimante choisie, lues auprès de Windows (spouleur et pilote) : imprimante par
+  défaut du système, état (prête, hors ligne, bourrage, plus de papier, toner bas, documents en attente,
+  emplacement), formats de papier, bacs, types de papier, résolutions, couleur, recto verso, paysage.
+  Une option que le pilote ne propose pas n'est pas affichée ou est grisée.
+  L'aperçu reste sur la page regardée quand on change les pages par feuille, l'ordre inverse, etc.
+ANNOTATIONS PDF (logique de SumatraPDF : Annotation.cpp / EditAnnotations.cpp)
+- Bouton « crayon » de la barre d'outils, clic droit > « Ajouter une annotation », palette (Ctrl+K).
+- Sur le texte sélectionné : surligner (A), souligner (U), ondulé, barré.
+- À l'endroit du clic droit (ou au centre de l'écran depuis la barre d'outils) : note, texte libre,
+  ligne, rectangle, cercle, polygone, polyligne, dessin libre, tampon, insertion de texte (caret),
+  zone de rédaction, pièce jointe. (Le type « popup » n'est pas proposé : MuPDF le crée tout seul
+  avec chaque note.)
+- Un clic sur une annotation la sélectionne ; glisser = déplacer ; les poignées des coins
+  redimensionnent (seulement les types déplaçables, comme SumatraPDF) ; double-clic = propriétés.
+  Clic droit sur n'importe quelle annotation (surlignage compris) = propriétés / supprimer.
+- Propriétés selon le type : contenu, icône, police, taille et couleur du texte, alignement,
+  début / fin de ligne, épaisseur, couleur, remplissage, opacité. Suppression : Ctrl+Suppr (ou Suppr).
+- « Masquer les annotations » : n'affecte que l'affichage.
+- Enregistrer : Ctrl+Maj+S (ajoute les annotations à la fin du fichier, sans le réécrire), ou
+  « dans un nouveau fichier ». À la fermeture d'un onglet ou de la fenêtre, une question est posée
+  si des annotations ne sont pas enregistrées. Ctrl+S (Enregistrer sous) inclut aussi les annotations.
+PALETTE DE COMMANDES (Ctrl+K) : toutes les commandes, filtrées sans accents ni casse.
+RACCOURCIS (F1) : la table de SumatraPDF. Notez : Ctrl+B = favori (et non plus panneau) ;
+  F12 = panneau latéral, comme dans SumatraPDF.
+PARAMETRES : thème, mode et zoom par défaut, reprise de lecture, session, barres.
+FORMATS : PDF, XPS, EPUB, MOBI, FB2, CBZ, SVG et images (via MuPDF).
+
+NON REPRIS (volontairement ou impossible)
+-----------------------------------------
+- Traduction. Mise à jour automatique, installateur. Annotations sur EPUB / XPS / CBZ (PDF seulement).
+- DjVu et CHM : MuPDF ne les lit pas. CBR : nécessite une bibliothèque RAR absente de MuPDF.
+- Instance unique (ouvrir un fichier dans la fenêtre déjà ouverte), renommer / supprimer un
+  fichier, envoi par e-mail, étiquettes de page PDF, gestes tactiles de zoom.
+
+VERIFICATIONS EFFECTUEES (sans Windows)
+---------------------------------------
+- Annotations : les 15 types créés, modifiés (couleurs, opacité, police, icône, fins de ligne),
+  déplacés, supprimés, enregistrés (complet et incrémental, deux fois de suite) et relus, sur une
+  page normale et une page tournée, avec contrôle de la mémoire (AddressSanitizer) : 0 erreur.
+  La couche C# (structures, texte UTF-8, appels) a été exécutée contre cette même bibliothèque.
+- DLL native : texte, sélection, images, liens, recherche avec casse, rendu par zone
+  (identique au rendu complet), couleurs, zone de contenu, métadonnées, mots de passe.
+- Moteur de mise en page, zoom, navigation, historique, raccourcis, données, ligne de
+  commande : 226 vérifications automatiques. Pour les relancer : dossier tests,
+  commande  dotnet run (226 vérifications)
+- Le code WinUI (fenêtre, XAML) n'a pas pu être compilé ni lancé hors de Windows : si
+  Visual Studio affiche une erreur, copiez-la (Liste d'erreurs, avec Fichier et Ligne).
+
+LICENCE
+-------
+Logique reproduite à partir du code de SumatraPDF (GPL v3) et moteur MuPDF (AGPL v3).
+Si vous distribuez ce programme, respectez ces licences (fournir le code source) ou
+achetez une licence commerciale MuPDF à Artifex.
+
+DISPOSITIONS ET DEFILEMENT : meme fonctionnement que SumatraPDF 3.6.1
+  - Changer de disposition (Ctrl+6 Une page, Ctrl+7 Deux pages, Ctrl+8 Livre) GARDE le mode continu / page
+    par page en cours (touche C pour le changer) et la page courante.
+  - Par defaut (Parametres > Disposition par defaut = "Automatique", comme SumatraPDF), la disposition depend du fichier :
+      PDF  : celle demandee par le PDF (/PageLayout : TwoPageRight = Livre, TwoColumnLeft = Deux pages, sinon
+             Une page) et /Direction /R2L = lecture droite -> gauche ; TOUJOURS en continu
+             (si le catalogue du PDF est compresse, il n'est pas lisible : Une page continu) ;
+      CBZ et images (JPG, PNG, TIFF...) : UNE page, PAS continu (on tourne les pages) ;
+      EPUB : Livre, continu ; XPS, MOBI, FB2... : Une page, continu.
+    Les 6 autres choix sont ceux de SumatraPDF : Une page, Deux pages, Livre (page par page), et Continu,
+    Continu deux pages, Continu livre. Un fichier deja ouvert reprend sa derniere disposition.
+  - Boutons de la barre d'outils : "Ajuster a la largeur" = une page EN CONTINU + largeur ; "Ajuster a la page" =
+    une page PAGE PAR PAGE + page entiere ; un second clic sur le meme bouton rend l'etat d'avant.
+    (Ctrl+2 et Ctrl+0 ne changent que le zoom.)
+  - Molette, page par page : si la page tient a l'ecran (ou zoom "contenu"), 1 cran = 1 page (reglable : Parametres > Molette ; 3 crans = comme SumatraPDF) ; sinon elle
+    defile ligne par ligne (16 px, comme SumatraPDF ; 1 px en "Ajuster a la page") et, une fois au bord, le cran suivant tourne la page (en arrivant en bas de
+    la precedente quand on remonte). Maj + molette = horizontal. Ctrl + molette = zoom. En continu : defilement.
+  - Clavier : Haut/Bas defilent d'une ligne s'il y a de quoi defiler, sinon changent de page ; Gauche/Droite idem
+    horizontalement ; Espace / Page suiv. / Entree defilent de 95 % de l'ecran (100 % en "Ajuster a la page")
+    puis changent de page au bord ; Maj+Espace / Page prec. en sens inverse ; N / P = page suivante / precedente.
+
+
+OPTIONS DE L'IMPRIMANTE (boite Imprimer)
+- Les options de finition comprehensibles declarees par le pilote (agrafage, perforation, bac de sortie, sans bordure...)
+  apparaissent sous "Autres options de l'imprimante" : la liste change donc selon l'imprimante.
+- Elles sont lues par Windows (PrintTicket) : c'est la meme source que le bouton "Preferences" de l'imprimante.
+- Boite et pilote sont synchronises dans les deux sens : un choix ici est transmis au pilote (qui peut corriger les
+  options incompatibles), et ce que vous changez dans "Preferences" est repris ici.
+
+MARGES ET ROTATION (boite Imprimer > Mise en page)
+- Marges : celles de l'imprimante, ou 5 / 10 / 20 mm mesurees depuis le bord du papier (jamais moins que la zone non imprimable).
+- "Pivoter les pages pour remplir la feuille" : decochez pour garder l'orientation des pages (comme l'option de SumatraPDF).
+
+NOUVEL ONGLET
+- Glisser un onglet hors de la barre d'onglets (ou clic droit > « Ouvrir dans une nouvelle fenêtre ») l'ouvre à la même page/zoom : déposé sur une autre fenêtre Scandium, il s'y ajoute en nouvel onglet ; déposé ailleurs (bureau…), une nouvelle fenêtre apparaît à l'endroit du dépôt ; déposé vers l'intérieur (zone de lecture) de la même fenêtre, il s'ouvre aussi dans une nouvelle fenêtre (sauf s'il est seul) ; déposé sur la barre d'onglets, il est simplement réordonné. L'onglet est fermé ici. Si des annotations ne sont pas enregistrées, la question habituelle est posée d'abord.
+- Le bouton "+" (ou Ctrl+T) ouvre un onglet "Accueil" avec la page d'accueil (fichiers frequemment lus, epingles), comme SumatraPDF.
+  Ouvrir un fichier depuis cette page le remplace par le document. "Ouvrir un fichier" reste sur la page et Ctrl+O.
+
+FAVORIS
+- Le panneau lateral n'a plus d'onglet "Favoris" : ils sont sur la page d'accueil ("Accueil", Ctrl+T), regroupes par document.
+  Un clic ouvre le document a la page du favori ; la croix le retire. Ctrl+B ajoute / retire la page courante (inchange).
+
+- La fenêtre ne peut pas être réduite en dessous de la largeur où toute la barre d'outils reste visible (sans la barre d'outils : largeur minimale réduite).
+
+
+=====================================================================
+NOUVEAUTES : paramètres, barre de menus, boutons masquables, installeur MSIX
+=====================================================================
+PARAMÈTRES (réorganisés en rubriques, avec liens rapides en haut de la page)
+  Général · Interface · Boutons de la barre d'outils · Affichage des documents · Page d'accueil · Au lancement · Clavier
+
+BARRE DE MENUS
+  Paramètres > Interface > « Barre de menus » : affiche Fichier, Navigation, Zoom, Affichage, Recherche, Onglets,
+  Favoris, Annotations... sous les onglets (mêmes commandes et raccourcis que la palette Ctrl+K).
+
+BOUTONS DE LA BARRE D'OUTILS
+  Paramètres > « Boutons de la barre d'outils » : décochez un bouton pour le masquer. Ses raccourcis clavier restent
+  actifs ; le menu « ... » reste toujours disponible. Les séparateurs inutiles disparaissent tout seuls.
+
+REDIMENSIONNEMENT
+  La largeur minimale de la fenêtre s'adapte aux boutons visibles et à la barre de menus ; si la fenêtre est plus
+  étroite que ce nouveau minimum, elle est élargie automatiquement.
+
+INSTALLEUR (MSIX + assistant)
+  FABRIQUER (une fois, sur le PC de développement) :
+    double-clic sur  Creer-Installeur-MSIX.bat
+    - vérifie les outils et propose d'installer (winget) le SDK .NET 8 et le SDK Windows s'ils manquent ;
+    - compile, crée le paquet .msix, le SIGNE (certificat auto-signé créé automatiquement, horodaté) et vérifie la signature ;
+    - assemble dans  msix\sortie  :  Scandium-Setup.exe (tout-en-un, signé), Scandium-Setup.bat, Scandium_0.1.0.0_x64.msix,
+      Scandium.cer, Desinstaller-Scandium.bat, Verifier-Prerequis.bat.
+    Avec votre propre certificat de signature de code :
+      powershell -File msix\Build-Msix.ps1 -PfxPath mon.pfx -PfxPassword ...      (-AutoInstall : sans questions)
+
+  INSTALLER (sur chaque PC) : double-clic sur  Scandium-Setup.exe  (ou Scandium-Setup.bat)
+    La fenêtre affiche les prérequis (Windows 10 1809+, 64 bits, espace disque, service d'installation, installation
+    d'applications autorisée, paquet, signature, certificat approuvé) et corrige tout seul ce qui peut l'être
+    (service AppXSvc, stratégie « applications de confiance », approbation du certificat dans « Personnes de confiance » -
+    pas dans les autorités racines). Boutons : Installer / Mettre à jour · Réparer (garde vos réglages) · Désinstaller · Revérifier.
+    Options : raccourci Bureau ; à la désinstallation : sauvegarde des réglages dans Documents, retrait du certificat.
+    Scandium apparaît aussi dans Paramètres Windows > Applications (désinstallation habituelle).
+  LIGNE DE COMMANDE / DÉPLOIEMENT :
+    powershell -File Scandium-Setup.ps1 -Action Check|Install|Repair|Uninstall [-Silent] [-NoShortcut] [-NoBackup] [-KeepCertificate]
+    Journal : %TEMP%\Scandium-Setup.log
+  Dans la version MSIX, les données (data.json, crash.log) sont dans
+  %LOCALAPPDATA%\Packages\Scandium.PdfReader_*\LocalCache\Local\Scandium (supprimées à la désinstallation,
+  d'où la sauvegarde proposée).

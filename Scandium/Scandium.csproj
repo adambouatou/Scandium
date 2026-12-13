@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>Scandium</RootNamespace>
+    <AssemblyName>Scandium</AssemblyName>
+    <Product>Scandium</Product>
+    <AssemblyTitle>Scandium</AssemblyTitle>
+    <Version>0.1.0</Version>
+    <Copyright>© 2026</Copyright>
+    <ApplicationIcon>..\gfx\Scandium.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- x64 uniquement (la structure PRINTDLG et la DLL native sont en 64 bits) -->
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+
+    <!-- WinUI 3 en application NON empaquetée : pas de MSIX, pas de mode développeur requis -->
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Memoire : reglages du .NET pour une consommation de RAM minimale -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>   <!-- pas de 2e thread de ramasse-miettes -->
+    <TieredPGO>false</TieredPGO>
+    <InvariantGlobalization>true</InvariantGlobalization>             <!-- evite de charger la bibliotheque ICU -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+
+    <!-- Demarrage plus rapide : code pre-compile a la publication (Build-Msix.ps1 / dotnet publish) ; seules les langues de l'interface sont gardees -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <SatelliteResourceLanguages>fr;en;es;de</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Le ramasse-miettes garde moins de memoire "en reserve" (0 = normal, 9 = maximum) -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+    <RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.*" />
+  </ItemGroup>
+
+  <!-- La DLL native (MuPDF) est copiée à côté de l'exécutable -->
+  <ItemGroup>
+    <Content Include="MuPdfNative.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- Icones : le dossier gfx\ (a la racine, comme dans SumatraPDF) est la source unique. L'icone de l'exe (ApplicationIcon)
+       est integree a l'executable ; les copies ci-dessous servent a la fenetre, a l'accueil et a la page Parametres. -->
+  <ItemGroup>
+    <Content Include="..\gfx\Scandium.ico" Link="Assets\Scandium.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\gfx\png\Scandium-128x128x32.png" Link="Assets\scandium-128.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>
