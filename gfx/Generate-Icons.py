@@ -73,7 +73,7 @@ APP = {
 
 def app_svg(N):
     if True:                                   # dessin d'origine, recadre sur la tuile (moins de marge)
-        s = app_src.replace('viewBox="0 0 64 64" width="64" height="64"', f'viewBox="6 6 52 52" width="{N}" height="{N}"')
+        s = app_src.replace('viewBox="0 0 64 64" width="64" height="64"', f'viewBox="9.2 9.2 45.6 45.6" width="{N}" height="{N}"')
         assert f'width="{N}"' in s
         return s
     m, rc_, core, rings, sw, dr, gl = APP[max(k for k in APP if k <= N)]
