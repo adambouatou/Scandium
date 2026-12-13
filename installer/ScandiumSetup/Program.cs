@@ -14,7 +14,8 @@ namespace ScandiumSetup;
 /// </summary>
 internal static class Program
 {
-    private const string PackageName = "Scandium.PdfReader";
+    private const string PackageName = "Scandium";
+    private const string OldPackageName = "Scandium.PdfReader";      // versions 0.1.0 and 0.1.1 used this identity
     private const string Title = "Scandium";
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -69,6 +70,9 @@ internal static class Program
             store.Add(new X509Certificate2(cer));
         }
 
+        // Anciennes versions (0.1.0 / 0.1.1) : autre identité de paquet, à retirer avant (leurs réglages sont dans le paquet).
+        RunPowerShell($"Get-AppxPackage -Name {OldPackageName} | Remove-AppxPackage");
+
         (int code, string output) = RunPowerShell($"Add-AppxPackage -Path '{msix.Replace("'", "''")}' -ErrorAction Stop");
         if (code != 0)
         {
@@ -82,7 +86,7 @@ internal static class Program
 
     private static void Uninstall()
     {
-        (int code, string output) = RunPowerShell($"Get-AppxPackage -Name {PackageName} | Remove-AppxPackage -ErrorAction Stop");
+        (int code, string output) = RunPowerShell($"Get-AppxPackage -Name {PackageName} | Remove-AppxPackage -ErrorAction Stop; Get-AppxPackage -Name {OldPackageName} | Remove-AppxPackage");
         if (code != 0) throw new InvalidOperationException(Shorten(output));
 
         // On retire aussi le certificat Scandium que cet assistant avait approuvé.
@@ -105,7 +109,7 @@ internal static class Program
 
     private static Version? GetInstalledVersion()
     {
-        (int code, string output) = RunPowerShell($"(Get-AppxPackage -Name {PackageName} | Select-Object -First 1).Version");
+        (int code, string output) = RunPowerShell($"(Get-AppxPackage -Name {PackageName},{OldPackageName} | Select-Object -First 1).Version");
         string text = output.Trim();
         return code == 0 && Version.TryParse(text, out Version? v) ? v : null;
     }

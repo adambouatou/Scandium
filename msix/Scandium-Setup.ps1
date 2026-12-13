@@ -21,7 +21,8 @@ param(
     [switch]$KeepCertificate
 )
 $ErrorActionPreference = "Stop"
-$PackageName = "Scandium.PdfReader"
+$PackageName = "Scandium"      # must match the name inside resources.pri
+$OldPackageName = "Scandium.PdfReader"   # versions 0.1.0 / 0.1.1
 $dir = $PSScriptRoot
 $LogFile = Join-Path $env:TEMP "Scandium-Setup.log"
 $script:LogBox = $null

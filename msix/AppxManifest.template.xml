@@ -6,7 +6,8 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap rescap">
 
-  <Identity Name="Scandium.PdfReader" Publisher="{{PUBLISHER}}" Version="{{VERSION}}" ProcessorArchitecture="x64"/>
+  <!-- Le nom doit être identique à celui de resources.pri ("Scandium", nom du projet) : sinon Windows n'utilise pas l'index et n'affiche pas les bonnes icônes -->
+  <Identity Name="Scandium" Publisher="{{PUBLISHER}}" Version="{{VERSION}}" ProcessorArchitecture="x64"/>
 
   <Properties>
     <DisplayName>Scandium</DisplayName>

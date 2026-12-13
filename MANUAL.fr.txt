@@ -280,5 +280,5 @@ INSTALLEUR (MSIX + assistant)
     powershell -File Scandium-Setup.ps1 -Action Check|Install|Repair|Uninstall [-Silent] [-NoShortcut] [-NoBackup] [-KeepCertificate]
     Journal : %TEMP%\Scandium-Setup.log
   Dans la version MSIX, les données (data.json, crash.log) sont dans
-  %LOCALAPPDATA%\Packages\Scandium.PdfReader_*\LocalCache\Local\Scandium (supprimées à la désinstallation,
+  %LOCALAPPDATA%\Packages\Scandium_*\LocalCache\Local\Scandium (supprimées à la désinstallation,
   d'où la sauvegarde proposée).

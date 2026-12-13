@@ -51,6 +51,8 @@ jobs:
           $x = Get-Content pri-dump.xml -Raw
           foreach ($k in 'Square44x44Logo','FileLogo','Square150x150Logo','targetsize','Scandium.ico') { "$k : " + ([regex]::Matches($x,$k)).Count }
           Select-String -Path pri-dump.xml -Pattern 'Square44x44Logo|FileLogo' | Select-Object -First 12 | ForEach-Object { $_.Line.Trim().Substring(0, [Math]::Min(170, $_.Line.Trim().Length)) }
+          "manifest identity: " + ((Select-String -Path msix/package/AppxManifest.xml -Pattern '<Identity ').Line.Trim())
+          "pri resource map: " + ((Select-String -Path pri-dump.xml -Pattern 'ms-resource://' | Select-Object -First 1).Line.Trim())
           $sig = Get-AuthenticodeSignature msix/output/Scandium_*.msix
           "msix signature: " + $sig.Status + " / " + $sig.SignerCertificate.Subject + " / EKU: " + (($sig.SignerCertificate.EnhancedKeyUsageList | ForEach-Object FriendlyName) -join ',')
       - name: Build Scandium-Setup.exe (single-file installer, Native AOT)
