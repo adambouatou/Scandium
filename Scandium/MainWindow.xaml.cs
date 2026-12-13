@@ -46,7 +46,6 @@ public sealed partial class MainWindow : Window
     private readonly Stack<string> _closedFiles = new();
     private readonly Dictionary<DocumentTab, FileSystemWatcher> _watchers = new();
     private readonly HashSet<DocumentTab> _reloadPending = new(), _reloading = new();
-    private readonly Dictionary<OutlineEntry, TreeViewNode> _outlineNodes = new();
 
     private List<string>? _restartWith;   // non nul : on relance l'application apres la fermeture (changement de langue)
     private bool _busy;             // impression en cours
@@ -1107,7 +1106,7 @@ public sealed partial class MainWindow : Window
 
         if (tab == null)
         {
-            OutlineTree.RootNodes.Clear();
+            ClearOutline();
             ThumbList.ItemsSource = null;
             SetSearchBoxText("");
             Title = "Scandium";
@@ -1345,47 +1344,124 @@ public sealed partial class MainWindow : Window
     // =========================================================================
     //  SOMMAIRE
     // =========================================================================
+    // Le sommaire est une ListView que l'on remplit nous-mêmes (une ligne par entrée visible : retrait, flèche, titre qui passe à la ligne).
+    // Un TreeView n'affichait pas correctement les titres et ne réagissait pas au clic ; ici tout est contrôlé par le code.
+    private sealed class OutlineRow
+    {
+        public OutlineEntry Entry = null!;
+        public int Depth;
+        public OutlineRow? Parent;
+        public bool HasChildren, Expanded;
+        public Grid? View;                 // élément affiché (null tant que la ligne est masquée)
+    }
+
+    private readonly List<OutlineRow> _outlineRows = new();
+    private readonly Dictionary<OutlineEntry, OutlineRow> _outlineByEntry = new();
+    private DateTime _chevronAt;           // dernier clic sur une flèche (ne doit pas aussi naviguer)
+    private DateTime _outlineKeepUntil;    // SumatraPDF « tocKeepSelection » : juste après un clic, la sélection reste sur l'entrée cliquée
+
+    private void ClearOutline()
+    {
+        OutlineList.Items.Clear();
+        _outlineRows.Clear();
+        _outlineByEntry.Clear();
+    }
+
     private void BuildOutlineTree(DocumentTab tab)
     {
-        OutlineTree.RootNodes.Clear();
-        _outlineNodes.Clear();
+        ClearOutline();
         IReadOnlyList<OutlineEntry> entries = tab.Outline ?? Array.Empty<OutlineEntry>();
 
-        var last = new List<TreeViewNode>();
+        var stack = new List<OutlineRow>();
         foreach (OutlineEntry entry in entries)
         {
-            var node = new TreeViewNode { Content = entry, IsExpanded = tab.OutlineOpen.Contains(entry) };      // affiché via OutlineEntry.ToString() (le titre)
-            int level = Math.Min(entry.Level, last.Count);
-            if (level == 0) OutlineTree.RootNodes.Add(node); else last[level - 1].Children.Add(node);
-            if (last.Count > level) last.RemoveRange(level, last.Count - level);
-            last.Add(node);
-            _outlineNodes[entry] = node;
+            int level = Math.Min(Math.Max(0, entry.Level), stack.Count);
+            OutlineRow? parent = level > 0 ? stack[level - 1] : null;
+            var row = new OutlineRow { Entry = entry, Depth = level, Parent = parent, Expanded = tab.OutlineOpen.Contains(entry) };
+            if (parent != null) parent.HasChildren = true;
+            if (stack.Count > level) stack.RemoveRange(level, stack.Count - level);
+            stack.Add(row);
+            _outlineRows.Add(row);
+            _outlineByEntry[entry] = row;
         }
         EmptyOutlineText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        OutlineTree.Visibility = entries.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        OutlineList.Visibility = entries.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        RefillOutlineList();
     }
 
-    // Comme SumatraPDF : l'état déplié / replié de chaque nœud est mémorisé par document.
-    private void OnOutlineExpanding(TreeView sender, TreeViewExpandingEventArgs args)
+    private static bool OutlineRowVisible(OutlineRow r)
     {
-        if (CurrentTab is { } tab && EntryOf(args.Node.Content) is { } e) tab.OutlineOpen.Add(e);
+        for (OutlineRow? p = r.Parent; p != null; p = p.Parent) if (!p.Expanded) return false;
+        return true;
     }
 
-    private void OnOutlineCollapsed(TreeView sender, TreeViewCollapsedEventArgs args)
+    private void RefillOutlineList()
     {
-        if (CurrentTab is { } tab && EntryOf(args.Node.Content) is { } e) tab.OutlineOpen.Remove(e);
+        OutlineEntry? selected = (OutlineList.SelectedItem as FrameworkElement)?.Tag is OutlineRow sr ? sr.Entry : null;
+        OutlineList.Items.Clear();
+        foreach (OutlineRow row in _outlineRows)
+        {
+            row.View = null;
+            if (!OutlineRowVisible(row)) continue;
+            row.View = BuildOutlineRowView(row);
+            OutlineList.Items.Add(row.View);
+        }
+        if (selected != null && _outlineByEntry.TryGetValue(selected, out OutlineRow? again) && again.View != null) OutlineList.SelectedItem = again.View;
     }
 
-    private static OutlineEntry? EntryOf(object? content) => content as OutlineEntry ?? (content as FrameworkElement)?.Tag as OutlineEntry;
-
-    private DateTime _outlineKeepUntil;      // SumatraPDF « tocKeepSelection » : juste après un clic, la sélection reste sur l'entrée cliquée
-
-    private void OnOutlineInvoked(TreeView sender, TreeViewItemInvokedEventArgs args)
+    private Grid BuildOutlineRowView(OutlineRow row)
     {
-        OutlineEntry? entry = EntryOf(args.InvokedItem) ?? EntryOf((args.InvokedItem as TreeViewNode)?.Content);
-        if (entry == null || entry.Page < 0) return;
+        var g = new Grid { Tag = row, MinHeight = 32 };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(row.Depth * 16) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var arrow = new Border { Background = new SolidColorBrush(Colors.Transparent), Width = 24 };
+        if (row.HasChildren)
+        {
+            arrow.Child = new FontIcon { Glyph = row.Expanded ? "\uE70D" : "\uE76C", FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            arrow.PointerPressed += (_, e) => { _chevronAt = DateTime.UtcNow; ToggleOutlineRow(row); e.Handled = true; };
+        }
+        Grid.SetColumn(arrow, 1);
+        g.Children.Add(arrow);
+
+        var text = new TextBlock { Text = row.Entry.Title, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 6, 8, 6) };
+        Grid.SetColumn(text, 2);
+        g.Children.Add(text);
+        return g;
+    }
+
+    private void ToggleOutlineRow(OutlineRow row, bool? expand = null)
+    {
+        if (!row.HasChildren) return;
+        row.Expanded = expand ?? !row.Expanded;
+        // SumatraPDF : l'état déplié / replié est mémorisé par document.
+        if (CurrentTab is { } tab) { if (row.Expanded) tab.OutlineOpen.Add(row.Entry); else tab.OutlineOpen.Remove(row.Entry); }
+        RefillOutlineList();
+    }
+
+    private void GoToOutlineRow(OutlineRow row)
+    {
+        if (row.Entry.Page < 0) return;
         _outlineKeepUntil = DateTime.UtcNow.AddMilliseconds(800);
-        _viewer.GoToPage(entry.Page + 1);
+        _viewer.GoToPage(row.Entry.Page + 1);
+    }
+
+    private void OnOutlineItemClick(object sender, ItemClickEventArgs e)
+    {
+        if ((DateTime.UtcNow - _chevronAt).TotalMilliseconds < 400) return;        // clic sur la flèche : seulement déplier / replier
+        if ((e.ClickedItem as FrameworkElement)?.Tag is OutlineRow row) GoToOutlineRow(row);
+    }
+
+    private void OnOutlineKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if ((OutlineList.SelectedItem as FrameworkElement)?.Tag is not OutlineRow row) return;
+        switch (e.Key)
+        {
+            case Windows.System.VirtualKey.Enter: case Windows.System.VirtualKey.Space: GoToOutlineRow(row); e.Handled = true; break;
+            case Windows.System.VirtualKey.Right: if (row.HasChildren && !row.Expanded) { ToggleOutlineRow(row, true); e.Handled = true; } break;
+            case Windows.System.VirtualKey.Left: if (row.HasChildren && row.Expanded) { ToggleOutlineRow(row, false); e.Handled = true; } break;
+        }
     }
 
     /// <summary>Derniere entree du sommaire qui commence a la page donnee ou avant (la section qui la contient).</summary>
@@ -1407,16 +1483,17 @@ public sealed partial class MainWindow : Window
     private void SyncOutlineSelection(DocumentTab tab, int page)
     {
         if (tab.Outline == null || tab.Outline.Count == 0 || SideBar.SelectedItem != OutlineItem) return;
-
         if (DateTime.UtcNow < _outlineKeepUntil) return;
+
         OutlineEntry? best = SectionOf(tab, page);
-        if (best != null && _outlineNodes.TryGetValue(best, out TreeViewNode? node))
+        if (best == null || !_outlineByEntry.TryGetValue(best, out OutlineRow? row)) return;
+        // SumatraPDF : on ne déplie rien ; si l'entrée est dans une branche repliée, on sélectionne le parent visible le plus proche.
+        OutlineRow target = row;
+        for (OutlineRow? p = row.Parent; p != null; p = p.Parent) if (!p.Expanded) target = p;
+        if (target.View != null && !ReferenceEquals(OutlineList.SelectedItem, target.View))
         {
-            // SumatraPDF : on ne déplie rien ; si l'entrée est dans une branche repliée, on sélectionne le parent visible le plus proche.
-            TreeViewNode? target = node;
-            for (TreeViewNode? p = node.Parent; p != null && p.Depth >= 0; p = p.Parent)
-                if (!p.IsExpanded) target = p;
-            if (target != null && OutlineTree.SelectedNode != target) OutlineTree.SelectedNode = target;
+            OutlineList.SelectedItem = target.View;
+            try { OutlineList.ScrollIntoView(target.View); } catch (Exception) { }
         }
     }
 

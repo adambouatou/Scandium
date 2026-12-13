@@ -313,9 +313,16 @@
                 </SelectorBar>
 
                 <Grid x:Name="OutlinePane" Grid.Row="1">
-                    <TreeView x:Name="OutlineTree" SelectionMode="Single" ItemInvoked="OnOutlineInvoked"
-                              Expanding="OnOutlineExpanding" Collapsed="OnOutlineCollapsed"
-                              ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Auto"/>      <!-- titre long : défilement horizontal, comme l'arbre de SumatraPDF -->
+                    <ListView x:Name="OutlineList" SelectionMode="Single" IsItemClickEnabled="True"
+                              ItemClick="OnOutlineItemClick" KeyDown="OnOutlineKeyDown">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="MinHeight" Value="0"/>
+                                <Setter Property="Padding" Value="4,0,0,0"/>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                    </ListView>
                     <TextBlock x:Name="EmptyOutlineText" Text="Ce document n'a pas de sommaire." TextWrapping="Wrap"
                                Margin="12,8" Visibility="Collapsed" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </Grid>
