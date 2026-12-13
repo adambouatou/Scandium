@@ -488,12 +488,14 @@ static void WalkOutline(PdfDoc* d, fz_outline* o, int level)
 
         fz_try(ctx)
         {
-            fz_location loc = o->page;
-            if (loc.page < 0 && o->uri)
+            // On resout d'abord l'URI (c'est ce que fait SumatraPDF) : o->page peut valoir 0 sans avoir ete renseigne.
+            fz_location loc = fz_make_location(-1, -1);
+            if (o->uri)
             {
                 float x = 0, y = 0;
                 loc = fz_resolve_link(ctx, d->doc, o->uri, &x, &y);
             }
+            if (loc.page < 0 && o->page.page > 0) loc = o->page;
             if (loc.page >= 0)
                 page = fz_page_number_from_location(ctx, d->doc, loc);
         }

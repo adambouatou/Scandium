@@ -39,6 +39,7 @@ internal sealed class DocumentTab : IDisposable
 
     /// <summary>Sommaire du document (charge a la demande ; null = pas encore lu).</summary>
     public IReadOnlyList<OutlineEntry>? Outline { get; set; }
+    public bool OutlineChecked;          // vérification des pages du sommaire déjà faite pour ce document
     public HashSet<OutlineEntry> OutlineOpen { get; } = new();      // entrées dépliées du sommaire (mémorisé par document)
 
     // Selection (une seule a la fois)
@@ -141,6 +142,7 @@ internal sealed class DocumentTab : IDisposable
         try { if (HideAnnots) newDoc.HideAnnotations = true; } catch (Exception) { }
         Outline = null;
         OutlineOpen.Clear();
+        OutlineChecked = false;
         Thumbs = null;
         LoadedThumbPages.Clear();
         ClearSelection();
