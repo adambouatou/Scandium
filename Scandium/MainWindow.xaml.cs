@@ -1416,7 +1416,7 @@ public sealed partial class MainWindow : Window
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var arrow = new Border { Background = new SolidColorBrush(Colors.Transparent), Width = 24 };
+        var arrow = new Border { Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)), Width = 24 };
         if (row.HasChildren)
         {
             arrow.Child = new FontIcon { Glyph = row.Expanded ? "\uE70D" : "\uE76C", FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
