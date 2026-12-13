@@ -12,7 +12,7 @@ Scandium follows the behavior of [SumatraPDF](https://www.sumatrapdfreader.org/)
 
 ## Install
 
-Download the latest **Scandium-Setup.exe** from the *Releases* tab and double-click it.
+Download the latest **Scandium-Installer-*.zip** from the *Releases* tab, extract it, and double-click **Scandium-Setup.bat**.
 The setup assistant checks the prerequisites, then installs, repairs or uninstalls Scandium (MSIX package).
 
 > The package is signed with a **self-signed** certificate. The assistant adds it only to "Trusted People" (`LocalMachine\TrustedPeople`), which requires administrator rights.
