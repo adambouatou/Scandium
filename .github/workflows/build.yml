@@ -37,19 +37,20 @@ jobs:
           "tag=$tag" >> $env:GITHUB_OUTPUT
       - name: Construire l'installeur (MSIX + Scandium-Setup)
         shell: pwsh
-        run: ./msix/Build-Msix.ps1 -Version ${{ steps.ver.outputs.version }} -AutoInstall
-      - name: Zip the installer files
+        run: ./msix/Build-Msix.ps1 -Version ${{ steps.ver.outputs.version }} -AutoInstall -NoExe
+      - name: Build Scandium-Setup.exe (single-file installer, Native AOT)
         shell: pwsh
         run: |
-          $name = "Scandium-Installer-${{ steps.ver.outputs.version }}.zip"
-          Compress-Archive -Path msix/output/* -DestinationPath $name -Force
-          "zip=$name" >> $env:GITHUB_ENV
+          $msix = (Get-ChildItem msix/output -Filter "Scandium_*.msix" | Select-Object -First 1).FullName
+          $cer  = (Resolve-Path msix/output/Scandium.cer).Path
+          dotnet publish installer/ScandiumSetup/ScandiumSetup.csproj -c Release "-p:MsixFile=$msix" "-p:CerFile=$cer" -o setup-out
+          if ($LASTEXITCODE -ne 0) { throw "Scandium-Setup.exe build failed" }
+          Copy-Item setup-out/Scandium-Setup.exe msix/output/Scandium-Setup.exe -Force
+          Get-Item msix/output/Scandium-Setup.exe | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         with:
           name: Scandium-installeur
-          path: |
-            msix/output/*
-            ${{ env.zip }}
+          path: msix/output/*
       - name: Publier la Release
         if: steps.ver.outputs.tag != ''
         uses: softprops/action-gh-release@v2
@@ -59,12 +60,13 @@ jobs:
           body: |
             Windows installer for Scandium (x64, Windows 10/11).
 
-            1. Download **Scandium-Installer-*.zip** and extract it to a folder.
-            2. Double-click **Scandium-Setup.bat**: the assistant checks the prerequisites, then installs, repairs or uninstalls Scandium.
-            3. To uninstall later: run `Uninstall-Scandium.bat`, or use *Windows Settings > Apps*.
+            1. Download **Scandium-Setup.exe** and double-click it.
+            2. Accept the administrator prompt, then click OK: the setup trusts the Scandium certificate and installs the app.
+            3. To update or uninstall later: run **Scandium-Setup.exe** again, or use *Windows Settings > Apps*.
 
-            The package (`.msix`) is signed with a self-signed certificate (`Scandium.cer`); the assistant trusts it for you (administrator rights required).
-            The individual files are also attached below.
+            Windows SmartScreen may warn about the file (it is not signed with a purchased code-signing certificate): choose *More info > Run anyway*.
+            The `.msix` package and the `.cer` certificate are also attached for manual installation.
           files: |
-            ${{ env.zip }}
-            msix/output/*
+            msix/output/Scandium-Setup.exe
+            msix/output/*.msix
+            msix/output/Scandium.cer

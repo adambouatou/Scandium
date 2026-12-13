@@ -10,7 +10,7 @@ Lecteur PDF **rapide et léger** pour Windows 10/11 : affichage [MuPDF](https://
 
 ## Installer
 
-Téléchargez le dernier **Scandium-Installer-*.zip** dans l'onglet *Releases*, extrayez-le, puis double-cliquez sur **Scandium-Setup.bat**.
+Téléchargez le dernier **Scandium-Setup.exe** dans l'onglet *Releases*, puis double-cliquez dessus (demande de droits administrateur).
 L'assistant vérifie les prérequis, installe, répare ou désinstalle Scandium (paquet MSIX).
 
 > Le paquet est signé avec un certificat **auto-signé** : l'assistant l'ajoute uniquement à « Personnes de confiance » (`LocalMachine\TrustedPeople`) et demande les droits administrateur pour cela.

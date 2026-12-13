@@ -7,13 +7,15 @@
     -Version      "0.1.0.0"          package version number (4 numbers)
     -PfxPath      path to a code-signing .pfx certificate that YOU own (otherwise: a self-signed certificate is created)
     -PfxPassword  password of that .pfx
+    -NoExe        do not build the IExpress Scandium-Setup.exe
     -AutoInstall  installs missing tools (.NET 8 SDK, Windows SDK) with winget without asking
 #>
 param(
     [string]$Version = "0.1.0.0",
     [string]$PfxPath = "",
     [string]$PfxPassword = "",
-    [switch]$AutoInstall
+    [switch]$AutoInstall,
+    [switch]$NoExe        # skip the IExpress Scandium-Setup.exe (CI builds it with installer\ScandiumSetup instead)
 )
 $ErrorActionPreference = "Stop"
 $here  = $PSScriptRoot
@@ -150,6 +152,7 @@ Sign-File $msix
 Info "Setup assistant (prerequisite check, install, repair, uninstall)"
 foreach ($f in "Scandium-Setup.ps1", "Scandium-Setup.bat", "Uninstall-Scandium.bat", "Check-Prerequisites.bat") { Copy-Item (Join-Path $here $f) $out -Force }
 
+if (-not $NoExe) {
 # Single program Scandium-Setup.exe (IExpress, included in Windows): contains the package, the certificate and the assistant.
 try {
     $exe = Join-Path $out "Scandium-Setup.exe"
@@ -176,6 +179,7 @@ try {
     for ($w = 0; $w -lt 60 -and -not (Test-Path $exe); $w++) { Start-Sleep -Seconds 2 }
     if (Test-Path $exe) { Sign-File $exe } else { Write-Host "Scandium-Setup.exe could not be created (IExpress): use Scandium-Setup.bat." -ForegroundColor Yellow }
 } catch { Write-Host ("Scandium-Setup.exe not created: " + $_.Exception.Message + " - use Scandium-Setup.bat.") -ForegroundColor Yellow }
+}
 
 Info "Done"
 Write-Host "Installer: $msix" -ForegroundColor Green

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Scandium-Setup.exe : programme unique (Native AOT, rien à installer) qui contient le paquet MSIX et le certificat.
+       Au lancement : demande les droits administrateur, approuve le certificat, installe / met à jour / désinstalle Scandium.
+       Les fichiers embarqués sont donnés à la compilation :  -p:MsixFile=<chemin>.msix  -p:CerFile=<chemin>.cer -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AssemblyName>Scandium-Setup</AssemblyName>
+    <RootNamespace>ScandiumSetup</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\gfx\Scandium.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Product>Scandium Setup</Product>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MsixFile)' != ''">
+    <EmbeddedResource Include="$(MsixFile)" LogicalName="Scandium.msix" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CerFile)' != ''">
+    <EmbeddedResource Include="$(CerFile)" LogicalName="Scandium.cer" />
+  </ItemGroup>
+
+</Project>
