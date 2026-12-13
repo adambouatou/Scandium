@@ -81,7 +81,7 @@
   </g>
 
   
-  <g id="sc3d-sm-atom" transform="translate(32 32) scale(1.38) translate(-32 -32)" filter="url(#sc3d-sm-atom-shadow)">
+  <g id="sc3d-sm-atom" transform="translate(32 32) scale(1.45) translate(-32 -32)" filter="url(#sc3d-sm-atom-shadow)">
     
     <circle cx="32" cy="32" r="6.8" fill="none" stroke="url(#sc3d-sm-orbit)" stroke-width="0.72" />
     <circle cx="32" cy="32" r="9.2" fill="none" stroke="url(#sc3d-sm-orbit)" stroke-width="0.72" />
