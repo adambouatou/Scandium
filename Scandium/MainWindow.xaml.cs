@@ -363,7 +363,7 @@ public sealed partial class MainWindow : Window
                 try { hasGate = gate.WaitOne(10000); } catch (System.Threading.AbandonedMutexException) { hasGate = true; }
                 IntPtr other = WindowInterop.FindOtherWindow();
                 Program.Trace($"Explorateur : fichier(s) recu(s), fenetre existante = {other}");
-                if (other != IntPtr.Zero && files.All(f => IsSupported(f) && WindowInterop.SendOpenRequest(other, Hwnd, IOPath.GetFullPath(f))))
+                if (other != IntPtr.Zero && files.All(f => IsSupported(f) && EnqueueOpen(f)))
                 {
                     WindowInterop.BringToFront(other);
                     try { AppWindow.Hide(); } catch (Exception) { }
@@ -373,6 +373,7 @@ public sealed partial class MainWindow : Window
                 }
             }
             WindowInterop.MarkReadyForFiles(Hwnd);      // à partir de maintenant, les autres lancements nous envoient leurs fichiers
+            StartOpenQueue();
         }
         finally
         {
@@ -462,6 +463,73 @@ public sealed partial class MainWindow : Window
     }
 
     private readonly HashSet<string> _opening = new();
+
+    // ---- file d'attente des fichiers lancés depuis l'Explorateur -------------------------------
+    // Beaucoup de fichiers = beaucoup de lancements simultanés. Chacun note son fichier dans une petite file (un fichier texte,
+    // écriture quasi instantanée) puis s'efface ; la fenêtre « leader » la lit toutes les 250 ms et ouvre les onglets un par un.
+    private string QueueFile => IOPath.Combine(IOPath.GetDirectoryName(_data.FilePath)!, "open-queue.txt");
+    private DispatcherTimer? _queueTimer;
+    private bool _drainingQueue;
+
+    private bool EnqueueOpen(string path)
+    {
+        string line = DateTime.UtcNow.Ticks + "\t" + IOPath.GetFullPath(path) + "\n";
+        for (int attempt = 0; attempt < 100; attempt++)
+        {
+            try
+            {
+                using var fs = new FileStream(QueueFile, FileMode.Append, FileAccess.Write, FileShare.None);
+                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(line);
+                fs.Write(bytes, 0, bytes.Length);
+                return true;
+            }
+            catch (IOException) { System.Threading.Thread.Sleep(20 + attempt % 5 * 10); }
+            catch (Exception) { return false; }
+        }
+        return false;
+    }
+
+    private void StartOpenQueue()
+    {
+        _queueTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _queueTimer.Tick += async (_, _) => await DrainOpenQueueAsync();
+        _queueTimer.Start();
+    }
+
+    private async Task DrainOpenQueueAsync()
+    {
+        if (_drainingQueue) return;
+        _drainingQueue = true;
+        try
+        {
+            string[] lines;
+            try
+            {
+                if (!File.Exists(QueueFile)) return;
+                using var fs = new FileStream(QueueFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                if (fs.Length == 0) return;
+                using var reader = new StreamReader(fs, System.Text.Encoding.UTF8, true, 1024, leaveOpen: true);
+                lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+                fs.SetLength(0);
+            }
+            catch (IOException) { return; }          // en cours d'écriture par un autre lancement : au prochain tour
+            catch (Exception) { return; }
+
+            bool any = false;
+            foreach (string line in lines)
+            {
+                string[] parts = line.TrimEnd('\r').Split('\t', 2);
+                if (parts.Length != 2 || !long.TryParse(parts[0], out long ticks)) continue;
+                if (DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc) > TimeSpan.FromSeconds(60)) continue;      // trop ancien : ignoré
+                string path = parts[1];
+                if (!IOPath.IsPathRooted(path) || !IsSupported(path) || !File.Exists(path)) continue;
+                try { ImportReadingState(path); await OpenPathAsync(path); any = true; }
+                catch (Exception ex) { ShowToast(L.T("Erreur : ") + ex.Message); }
+            }
+            if (any) { Activate(); WindowInterop.BringToFront(Hwnd); }
+        }
+        finally { _drainingQueue = false; }
+    }
 
     /// <summary>Ouverture demandée par l'utilisateur (sélecteur, accueil, favoris, glisser-déposer) :
     /// nouvel onglet, ou nouvelle fenêtre si l'option « Ouvrir dans un nouvel onglet » est désactivée.</summary>
