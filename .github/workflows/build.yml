@@ -6,6 +6,11 @@ on:
     branches: [main]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Publish a GitHub Release for this version, e.g. 0.1.0 (leave empty for a build only)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -24,9 +29,12 @@ jobs:
         id: ver
         shell: pwsh
         run: |
-          if ($env:GITHUB_REF -match '^refs/tags/v(\d+)\.(\d+)\.(\d+)') { $v = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0" }
-          else { $v = "0.1.0.$env:GITHUB_RUN_NUMBER" }
+          $rel = "${{ github.event.inputs.release_version }}"
+          if ($env:GITHUB_REF -match '^refs/tags/v(\d+)\.(\d+)\.(\d+)') { $v = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"; $tag = "v$($Matches[1]).$($Matches[2]).$($Matches[3])" }
+          elseif ($rel -match '^(\d+)\.(\d+)\.(\d+)$') { $v = "$rel.0"; $tag = "v$rel" }
+          else { $v = "0.1.0.$env:GITHUB_RUN_NUMBER"; $tag = "" }
           "version=$v" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
       - name: Construire l'installeur (MSIX + Scandium-Setup)
         shell: pwsh
         run: ./msix/Build-Msix.ps1 -Version ${{ steps.ver.outputs.version }} -AutoInstall
@@ -35,7 +43,13 @@ jobs:
           name: Scandium-installeur
           path: msix/output/*
       - name: Publier la Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: Scandium ${{ steps.ver.outputs.tag }}
+          body: |
+            Windows installer for Scandium (x64, Windows 10/11).
+            Download **Scandium-Setup.exe** and double-click it: it checks the prerequisites, then installs, repairs or uninstalls Scandium.
+            The package is signed with a self-signed certificate (`Scandium.cer`); the assistant trusts it for you.
           files: msix/output/*
