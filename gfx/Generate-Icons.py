@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Genere les icones Scandium taille par taille (comme gfx/ de SumatraPDF) a partir des deux SVG d'origine.
-# Usage (Python 3 + Pillow + rsvg-convert) :  python Generer-Icones.py
+# Usage (Python 3 + Pillow + rsvg-convert) :  python Generate-Icons.py
 import math, os, re, struct, subprocess, sys, io
 from PIL import Image
 
@@ -233,12 +233,12 @@ def tiles(outdir):
 
 if __name__ == '__main__':
     os.makedirs(os.path.join(OUT, 'png'), exist_ok=True)
-    os.makedirs(os.path.join(OUT, 'svg', 'par-taille'), exist_ok=True)
+    os.makedirs(os.path.join(OUT, 'svg', 'by-size'), exist_ok=True)
     for name, fn in (('Scandium', app_svg), ('ScandiumDoc', file_svg)):
         imgs = []
         for N in SIZES:
             svgtxt = fn(N)
-            open(os.path.join(OUT, 'svg', 'par-taille', f'{name}-{N}.svg'), 'w', encoding='utf-8').write(svgtxt)
+            open(os.path.join(OUT, 'svg', 'by-size', f'{name}-{N}.svg'), 'w', encoding='utf-8').write(svgtxt)
             p = os.path.join(OUT, 'png', f'{name}-{N}x{N}x32.png')
             render(svgtxt, N, p)
             imgs.append((N, p))

@@ -14,7 +14,7 @@ Download the latest **Scandium-Setup.exe** from the *Releases* tab and double-cl
 The setup assistant checks the prerequisites, then installs, repairs or uninstalls Scandium (MSIX package).
 
 > The package is signed with a **self-signed** certificate. The assistant adds it only to "Trusted People" (`LocalMachine\TrustedPeople`), which requires administrator rights.
-> To uninstall: *Windows Settings → Apps*, or run `Desinstaller-Scandium.bat`.
+> To uninstall: *Windows Settings → Apps*, or run `Uninstall-Scandium.bat`.
 
 ## Build
 
@@ -22,16 +22,16 @@ Requirements: Windows 10/11, .NET 8 SDK, and either Visual Studio 2022 (".NET de
 
 ```powershell
 dotnet build Scandium.sln -c Debug -p:Platform=x64      # or open Scandium.sln in Visual Studio
-.\Lancer.bat                                            # runs the built program
+.\Run.bat                                            # runs the built program
 ```
 
 ### Build the MSIX installer
 
 ```powershell
-.\Creer-Installeur-MSIX.bat          # or: .\msix\Build-Msix.ps1 -Version 0.1.0.0
+.\Build-Installer.bat          # or: .\msix\Build-Msix.ps1 -Version 0.1.0.0
 ```
 
-Output goes to `msix\sortie`: `Scandium-Setup.exe`, `Scandium_<version>_x64.msix`, `Scandium.cer`, `Desinstaller-Scandium.bat`, …
+Output goes to `msix\output`: `Scandium-Setup.exe`, `Scandium_<version>_x64.msix`, `Scandium.cer`, `Uninstall-Scandium.bat`, …
 Missing tools (.NET 8 SDK, Windows SDK) can be installed with winget (`-AutoInstall`).
 To sign with your own certificate: `-PfxPath my.pfx -PfxPassword ...`.
 

@@ -1,7 +1,7 @@
 ﻿<#
   Build-Msix.ps1 - fabrique l'installeur MSIX de Scandium.
   Étapes : compilation (dotnet publish) -> assemblage du paquet -> certificat -> signature.
-  Résultat : dossier msix\sortie  (Scandium-Setup.exe, Scandium-Setup.bat, Scandium_<version>_x64.msix, Scandium.cer, Desinstaller-Scandium.bat...)
+  Résultat : dossier msix\output  (Scandium-Setup.exe, Scandium-Setup.bat, Scandium_<version>_x64.msix, Scandium.cer, Uninstall-Scandium.bat...)
 
   Paramètres (tous facultatifs) :
     -Version      "0.1.0.0"          numéro de version du paquet (4 nombres)
@@ -18,8 +18,8 @@ param(
 $ErrorActionPreference = "Stop"
 $here  = $PSScriptRoot
 $root  = Split-Path -Parent $here
-$stage = Join-Path $here "paquet"
-$out   = Join-Path $here "sortie"
+$stage = Join-Path $here "package"
+$out   = Join-Path $here "output"
 
 function Info($t) { Write-Host "`n=== $t" -ForegroundColor Cyan }
 
@@ -93,7 +93,7 @@ Copy-Item (Join-Path $here "Assets\*.png") (Join-Path $stage "Assets") -Force
 # ---------- 3. Certificat de signature ----------
 Info "Certificat de signature"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$certDir = Join-Path $here "certificat"
+$certDir = Join-Path $here "certificate"
 New-Item -ItemType Directory -Force -Path $certDir | Out-Null
 if ($PfxPath -ne "") {
     $pfx = $PfxPath; $pfxPass = $PfxPassword
@@ -148,13 +148,13 @@ Sign-File $msix
 
 # ---------- 6. Assistant d'installation ----------
 Info "Assistant d'installation (vérification des prérequis, installation, réparation, désinstallation)"
-foreach ($f in "Scandium-Setup.ps1", "Scandium-Setup.bat", "Desinstaller-Scandium.bat", "Verifier-Prerequis.bat") { Copy-Item (Join-Path $here $f) $out -Force }
+foreach ($f in "Scandium-Setup.ps1", "Scandium-Setup.bat", "Uninstall-Scandium.bat", "Check-Prerequisites.bat") { Copy-Item (Join-Path $here $f) $out -Force }
 
 # Programme unique Scandium-Setup.exe (IExpress, présent dans Windows) : contient le paquet, le certificat et l'assistant.
 try {
     $exe = Join-Path $out "Scandium-Setup.exe"
     if (Test-Path $exe) { Remove-Item $exe -Force }
-    $files = @((Split-Path $msix -Leaf), "Scandium.cer", "Scandium-Setup.ps1", "Scandium-Setup.bat", "Desinstaller-Scandium.bat", "Verifier-Prerequis.bat")
+    $files = @((Split-Path $msix -Leaf), "Scandium.cer", "Scandium-Setup.ps1", "Scandium-Setup.bat", "Uninstall-Scandium.bat", "Check-Prerequisites.bat")
     $sed = New-Object System.Text.StringBuilder
     [void]$sed.AppendLine("[Version]"); [void]$sed.AppendLine("Class=IEXPRESS"); [void]$sed.AppendLine("SEDVersion=3")
     [void]$sed.AppendLine("[Options]"); [void]$sed.AppendLine("PackagePurpose=InstallApp"); [void]$sed.AppendLine("ShowInstallProgramWindow=0")

@@ -39,7 +39,7 @@ Onglets : un filet de securite recale l'etat visuel de chaque onglet 5 fois par 
 - Un clic gauche sur une image ne la selectionne plus (la page se deplace comme ailleurs) ; la copie d'image reste disponible par clic droit > Copier l'image.
 - Page Parametres : noms et descriptions reecrits (plus clairs et plus courts), avec leurs traductions EN / ES / DE ; Theme devient Apparence ; Affichage des documents devient Ouverture des documents.
 - Theme sombre : celui de Windows (fenetre en Mica, comme le theme clair).
-- Diagnostic-Demarrage.bat : si Scandium plante avant de s'afficher (code 0xe0434352), il lance l'exe compile et ecrit host-trace.log et stderr.log dans %LOCALAPPDATA%\Scandium (la cause exacte).
+- Diagnose-Startup.bat : si Scandium plante avant de s'afficher (code 0xe0434352), il lance l'exe compile et ecrit host-trace.log et stderr.log dans %LOCALAPPDATA%\Scandium (la cause exacte).
 - Infobulles : style et acrylique du systeme Windows, sans couleur personnalisee ; chaque infobulle suit seulement le theme de la fenetre.
 - Cartes de l'accueil : couleurs systeme Windows (style HomeCard), mises a jour en direct au changement de theme.
 - Nettoyage : journal de diagnostic des onglets (tabs.log) et code devenu inutile supprimes.
@@ -54,8 +54,8 @@ Onglets : un filet de securite recale l'etat visuel de chaque onglet 5 fois par 
     gfx\Scandium.ico      icône de l'application (exécutable, fenêtre, barre des tâches, accueil) ; référencée par le projet.
     gfx\ScandiumDoc.ico   icône des fichiers (équivalent de PdfDoc.ico), à utiliser si vous associez Scandium aux PDF.
     gfx\png\             un PNG par taille (Scandium-16x16x32.png ... 256x256x32.png), comme dans Sumatra.
-    gfx\svg\             vos deux SVG d'origine, intacts ; svg\par-taille\ contient le dessin adapté à chaque taille.
-    gfx\Generer-Icones.py régénère tout (ICO, PNG, logos MSIX) à partir des SVG (Python 3, Pillow, rsvg-convert).
+    gfx\svg\             vos deux SVG d'origine, intacts ; svg\by-size\ contient le dessin adapté à chaque taille.
+    gfx\Generate-Icons.py régénère tout (ICO, PNG, logos MSIX) à partir des SVG (Python 3, Pillow, rsvg-convert).
   Le dessin de vos deux SVG est conservé tel quel (orbites, électrons, « Sc », dégradés, ombres). Seuls le recadrage (la tuile
   remplit son carré au lieu de laisser 11 px de marge), la conversion et la taille changent. Comme dans Sumatra, chaque taille
   est produite séparément (16, 20, 24, 32, 40, 48, 64, 96, 128, 256 px : 100 %, 125 %, 150 %, 200 % d'échelle Windows) :
@@ -89,7 +89,7 @@ LANCER (3 actions)
 2. Double-cliquez sur Scandium.sln (Visual Studio 2022, charge de travail
    "Développement .NET Desktop").
 3. "x64" dans la barre du haut, puis F5. (Internet au premier build : Windows App SDK.)
-MuPdfNative.dll est déjà compilée. Alternative : SDK .NET 8 + double-clic sur Lancer.bat.
+MuPdfNative.dll est déjà compilée. Alternative : SDK .NET 8 + double-clic sur Run.bat.
 Pour mesurer la mémoire : compilez en Release et lancez avec Ctrl+F5.
 
 CE QUI EST REPRODUIT DE SUMATRAPDF
@@ -261,11 +261,11 @@ REDIMENSIONNEMENT
 
 INSTALLEUR (MSIX + assistant)
   FABRIQUER (une fois, sur le PC de développement) :
-    double-clic sur  Creer-Installeur-MSIX.bat
+    double-clic sur  Build-Installer.bat
     - vérifie les outils et propose d'installer (winget) le SDK .NET 8 et le SDK Windows s'ils manquent ;
     - compile, crée le paquet .msix, le SIGNE (certificat auto-signé créé automatiquement, horodaté) et vérifie la signature ;
-    - assemble dans  msix\sortie  :  Scandium-Setup.exe (tout-en-un, signé), Scandium-Setup.bat, Scandium_0.1.0.0_x64.msix,
-      Scandium.cer, Desinstaller-Scandium.bat, Verifier-Prerequis.bat.
+    - assemble dans  msix\output  :  Scandium-Setup.exe (tout-en-un, signé), Scandium-Setup.bat, Scandium_0.1.0.0_x64.msix,
+      Scandium.cer, Uninstall-Scandium.bat, Check-Prerequisites.bat.
     Avec votre propre certificat de signature de code :
       powershell -File msix\Build-Msix.ps1 -PfxPath mon.pfx -PfxPassword ...      (-AutoInstall : sans questions)
 

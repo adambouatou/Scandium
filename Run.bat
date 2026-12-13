@@ -1,5 +1,5 @@
 @echo off
 cd /d "%~dp0"
-echo Compilation et lancement (SDK .NET 8 requis)...
+echo Building and starting Scandium (.NET 8 SDK required)...
 dotnet run --project Scandium\Scandium.csproj -c Release -p:Platform=x64
 pause

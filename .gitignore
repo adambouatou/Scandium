@@ -1,16 +1,16 @@
-# Compilation
+# Build output
 bin/
 obj/
 .vs/
 *.user
 *.suo
-# Installeur MSIX : fabriqué par msix/Build-Msix.ps1 (ne jamais versionner la clé privée du certificat !)
-msix/paquet/
-msix/sortie/
-msix/certificat/
+# MSIX installer: produced by msix/Build-Msix.ps1 (never commit the certificate's private key!)
+msix/package/
+msix/output/
+msix/certificate/
 msix/Scandium-Setup.sed
 *.pfx
 *.p12
 *.snk
-# Journaux
+# Logs
 *.log
