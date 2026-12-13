@@ -53,6 +53,20 @@ public partial class App : Application
         try
         {
             Startup = StartupOptions.Parse(Environment.GetCommandLineArgs().Skip(1));
+            // Fichier lancé depuis l'Explorateur : un paquet MSIX le reçoit parfois comme « activation de fichier » et non en ligne de commande.
+            try
+            {
+                var act = Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().GetActivatedEventArgs();
+                if (act.Kind == Microsoft.Windows.AppLifecycle.ExtendedActivationKind.File
+                    && act.Data is Windows.ApplicationModel.Activation.IFileActivatedEventArgs fa)
+                    foreach (Windows.Storage.IStorageItem f in fa.Files)
+                        if (!string.IsNullOrEmpty(f.Path) && !Startup.Files.Contains(f.Path, StringComparer.OrdinalIgnoreCase))
+                        {
+                            Startup.Files.Add(f.Path);
+                            Program.Trace("OnLaunched : fichier recu par activation : " + f.Path);
+                        }
+            }
+            catch (Exception ex) { Program.Trace("OnLaunched : activation de fichier illisible : " + ex.Message); }
             Program.Trace("OnLaunched : creation de MainWindow");
             _window = new MainWindow();
             Program.Trace("OnLaunched : MainWindow creee, Activate");

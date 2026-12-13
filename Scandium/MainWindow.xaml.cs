@@ -353,6 +353,7 @@ public sealed partial class MainWindow : Window
         if (files.Count > 0 && Settings.OpenInNewTab && opts.WindowPos == null)
         {
             IntPtr other = WindowInterop.FindOtherWindow();
+            Program.Trace($"Explorateur : fichier(s) recu(s), fenetre existante = {other}");
             if (other != IntPtr.Zero && files.All(f => IsSupported(f) && WindowInterop.SendOpenRequest(other, Hwnd, IOPath.GetFullPath(f))))
             {
                 WindowInterop.BringToFront(other);
