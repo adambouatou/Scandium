@@ -490,7 +490,7 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Ouverture demandée par l'utilisateur (sélecteur, accueil, favoris, glisser-déposer) :
     /// nouvel onglet, ou nouvelle fenêtre si l'option « Ouvrir dans un nouvel onglet » est désactivée.</summary>
-    private async Task<DocumentTab?> OpenUserFileAsync(string path)
+    private async Task<DocumentTab?> OpenUserFileAsync(string path, int? page = null)
     {
         path = IOPath.GetFullPath(path);
         bool alreadyHere = Tabs.TabItems.OfType<TabViewItem>().Any(t => t.Tag is DocumentTab d && string.Equals(d.Path, path, StringComparison.OrdinalIgnoreCase));
@@ -500,6 +500,7 @@ public sealed partial class MainWindow : Window
         {
             var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
             psi.ArgumentList.Add(path);
+            if (page is > 0) { psi.ArgumentList.Add("-page"); psi.ArgumentList.Add(page.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
             SizeInt32 size = AppWindow.Size;
             psi.ArgumentList.Add("-pos"); psi.ArgumentList.Add($"{AppWindow.Position.X + 40},{AppWindow.Position.Y + 40}");
             psi.ArgumentList.Add("-size"); psi.ArgumentList.Add($"{size.Width},{size.Height}");
@@ -1353,7 +1354,7 @@ public sealed partial class MainWindow : Window
         var last = new List<TreeViewNode>();
         foreach (OutlineEntry entry in entries)
         {
-            var node = new TreeViewNode { Content = entry };
+            var node = new TreeViewNode { Content = entry, IsExpanded = tab.OutlineOpen.Contains(entry) };
             int level = Math.Min(entry.Level, last.Count);
             if (level == 0) OutlineTree.RootNodes.Add(node); else last[level - 1].Children.Add(node);
             if (last.Count > level) last.RemoveRange(level, last.Count - level);
@@ -1364,19 +1365,39 @@ public sealed partial class MainWindow : Window
         OutlineTree.Visibility = entries.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    // Comme SumatraPDF : l'état déplié / replié de chaque nœud est mémorisé par document.
+    private void OnOutlineExpanding(TreeView sender, TreeViewExpandingEventArgs args)
+    {
+        if (CurrentTab is { } tab && args.Node.Content is OutlineEntry e) tab.OutlineOpen.Add(e);
+    }
+
+    private void OnOutlineCollapsed(TreeView sender, TreeViewCollapsedEventArgs args)
+    {
+        if (CurrentTab is { } tab && args.Node.Content is OutlineEntry e) tab.OutlineOpen.Remove(e);
+    }
+
+    private DateTime _outlineKeepUntil;      // SumatraPDF « tocKeepSelection » : juste après un clic, la sélection reste sur l'entrée cliquée
+
     private void OnOutlineInvoked(TreeView sender, TreeViewItemInvokedEventArgs args)
     {
         OutlineEntry? entry = args.InvokedItem as OutlineEntry ?? (args.InvokedItem as TreeViewNode)?.Content as OutlineEntry;
-        if (entry != null && entry.Page >= 0) _viewer.GoToPage(entry.Page + 1);
+        if (entry == null || entry.Page < 0) return;
+        _outlineKeepUntil = DateTime.UtcNow.AddMilliseconds(800);
+        _viewer.GoToPage(entry.Page + 1);
     }
 
     /// <summary>Derniere entree du sommaire qui commence a la page donnee ou avant (la section qui la contient).</summary>
     private static OutlineEntry? SectionOf(DocumentTab tab, int page)
     {
+        // SumatraPDF (TreeItemForPageNo) : première entrée qui tombe exactement sur la page ; sinon la dernière entrée de la page la plus proche avant.
         OutlineEntry? best = null;
         if (tab.Outline != null)
             foreach (OutlineEntry e in tab.Outline)
-                if (e.Page >= 0 && e.Page + 1 <= page && (best == null || e.Page >= best.Page)) best = e;
+            {
+                if (e.Page < 0 || e.Page + 1 > page) continue;
+                if (best == null || e.Page >= best.Page) best = e;
+                if (e.Page + 1 == page) break;
+            }
         return best;
     }
 
@@ -1385,11 +1406,15 @@ public sealed partial class MainWindow : Window
     {
         if (tab.Outline == null || tab.Outline.Count == 0 || SideBar.SelectedItem != OutlineItem) return;
 
+        if (DateTime.UtcNow < _outlineKeepUntil) return;
         OutlineEntry? best = SectionOf(tab, page);
-        if (best != null && _outlineNodes.TryGetValue(best, out TreeViewNode? node) && OutlineTree.SelectedNode != node)
+        if (best != null && _outlineNodes.TryGetValue(best, out TreeViewNode? node))
         {
-            for (TreeViewNode? p = node.Parent; p != null; p = p.Parent) p.IsExpanded = true;
-            OutlineTree.SelectedNode = node;
+            // SumatraPDF : on ne déplie rien ; si l'entrée est dans une branche repliée, on sélectionne le parent visible le plus proche.
+            TreeViewNode? target = node;
+            for (TreeViewNode? p = node.Parent; p != null && p.Depth >= 0; p = p.Parent)
+                if (!p.IsExpanded) target = p;
+            if (target != null && OutlineTree.SelectedNode != target) OutlineTree.SelectedNode = target;
         }
     }
 
@@ -1455,7 +1480,7 @@ public sealed partial class MainWindow : Window
     private async Task OpenFavoriteAsync(FavoriteEntry fav)
     {
         if (!File.Exists(fav.Path)) { ShowToast(L.T("Fichier introuvable : ") + fav.Path); return; }
-        DocumentTab? tab = await OpenUserFileAsync(fav.Path);
+        DocumentTab? tab = await OpenUserFileAsync(fav.Path, fav.Page);
         if (tab != null) _viewer.GoToPage(fav.Page);
     }
 

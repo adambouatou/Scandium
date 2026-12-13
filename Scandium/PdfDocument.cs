@@ -122,6 +122,10 @@ internal sealed record OutlineEntry(string Title, int Level, int Page)
 {
     // Le TreeView affiche Content.ToString() : on y met simplement le titre.
     public override string ToString() => Title;
+
+    // Deux entrées identiques (même titre, niveau et page) restent deux entrées distinctes : égalité par référence.
+    public bool Equals(OutlineEntry? other) => ReferenceEquals(this, other);
+    public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
 }
 
 /// <summary>Rectangle en pixels (coin haut-gauche inclus, coin bas-droit exclu).</summary>
