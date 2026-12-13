@@ -1354,9 +1354,7 @@ public sealed partial class MainWindow : Window
         var last = new List<TreeViewNode>();
         foreach (OutlineEntry entry in entries)
         {
-            // Le contenu du nœud est un TextBlock qui passe à la ligne (pas de DataTemplate : un x:Bind vers un type C# ordinaire plante dans un TreeView).
-            var label = new TextBlock { Text = entry.Title, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 5, 8, 5), Tag = entry };
-            var node = new TreeViewNode { Content = label, IsExpanded = tab.OutlineOpen.Contains(entry) };
+            var node = new TreeViewNode { Content = entry, IsExpanded = tab.OutlineOpen.Contains(entry) };      // affiché via OutlineEntry.ToString() (le titre)
             int level = Math.Min(entry.Level, last.Count);
             if (level == 0) OutlineTree.RootNodes.Add(node); else last[level - 1].Children.Add(node);
             if (last.Count > level) last.RemoveRange(level, last.Count - level);
