@@ -1,57 +1,61 @@
+**English** · [Français](README.fr.md)
+
 # Scandium
 
-Lecteur PDF **rapide et léger** pour Windows 10/11 : affichage MuPDF 1.28.7, interface WinUI 3 (Fluent), impression Windows (GDI).
+A **fast, lightweight PDF reader** for Windows 10/11: MuPDF 1.28.7 rendering, a native WinUI 3 (Fluent) interface and Windows GDI printing.
 
-- Onglets, page d'accueil (récents, favoris), annotations, recherche, plusieurs modes d'affichage
-- Thème clair / sombre (celui de Windows par défaut), interface en français, anglais, espagnol et allemand
-- x64 uniquement · .NET 8 · Windows App SDK 1.6 · application autonome (rien à installer)
+- Tabs, home page (recent files, favorites), annotations, search, several page layouts
+- Light / dark theme (follows Windows by default); interface in French, English, Spanish and German
+- x64 only · .NET 8 · Windows App SDK 1.6 · self-contained (nothing else to install)
 
-## Installer
+## Install
 
-Téléchargez le dernier **Scandium-Setup.exe** dans l'onglet *Releases*, puis double-cliquez dessus.
-L'assistant vérifie les prérequis, installe, répare ou désinstalle Scandium (paquet MSIX).
+Download the latest **Scandium-Setup.exe** from the *Releases* tab and double-click it.
+The setup assistant checks the prerequisites, then installs, repairs or uninstalls Scandium (MSIX package).
 
-> Le paquet est signé avec un certificat **auto-signé** : l'assistant l'ajoute uniquement à « Personnes de confiance » (`LocalMachine\TrustedPeople`) et demande les droits administrateur pour cela.
-> Pour désinstaller : *Paramètres Windows → Applications*, ou `Desinstaller-Scandium.bat`.
+> The package is signed with a **self-signed** certificate. The assistant adds it only to "Trusted People" (`LocalMachine\TrustedPeople`), which requires administrator rights.
+> To uninstall: *Windows Settings → Apps*, or run `Desinstaller-Scandium.bat`.
 
-## Compiler
+## Build
 
-Prérequis : Windows 10/11, SDK .NET 8, Visual Studio 2022 (charge de travail .NET Desktop) ou `dotnet` seul.
-
-```powershell
-dotnet build Scandium.sln -c Debug -p:Platform=x64      # ou ouvrez Scandium.sln dans Visual Studio
-.\Lancer.bat                                            # lance le programme compilé
-```
-
-### Fabriquer l'installeur MSIX
+Requirements: Windows 10/11, .NET 8 SDK, and either Visual Studio 2022 (".NET desktop development" workload) or the `dotnet` CLI.
 
 ```powershell
-.\Creer-Installeur-MSIX.bat          # ou : .\msix\Build-Msix.ps1 -Version 0.1.0.0
+dotnet build Scandium.sln -c Debug -p:Platform=x64      # or open Scandium.sln in Visual Studio
+.\Lancer.bat                                            # runs the built program
 ```
 
-Résultat dans `msix\sortie` : `Scandium-Setup.exe`, `Scandium_<version>_x64.msix`, `Scandium.cer`, `Desinstaller-Scandium.bat`…
-Les outils manquants (SDK .NET 8, SDK Windows) peuvent être installés avec winget (`-AutoInstall`).
-Pour signer avec votre propre certificat : `-PfxPath mon.pfx -PfxPassword ...`.
+### Build the MSIX installer
 
-### Publier une version sur GitHub
+```powershell
+.\Creer-Installeur-MSIX.bat          # or: .\msix\Build-Msix.ps1 -Version 0.1.0.0
+```
 
-Le workflow `.github/workflows/build.yml` fabrique l'installeur à chaque push et, pour une étiquette `vX.Y.Z`, le joint à une *Release* :
+Output goes to `msix\sortie`: `Scandium-Setup.exe`, `Scandium_<version>_x64.msix`, `Scandium.cer`, `Desinstaller-Scandium.bat`, …
+Missing tools (.NET 8 SDK, Windows SDK) can be installed with winget (`-AutoInstall`).
+To sign with your own certificate: `-PfxPath my.pfx -PfxPassword ...`.
+
+### Publish a release on GitHub
+
+The workflow `.github/workflows/build.yml` builds the installer on every push and, for a `vX.Y.Z` tag, attaches it to a GitHub *Release*:
 
 ```powershell
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-## Organisation
+## Project layout
 
-| Dossier | Contenu |
+| Folder | Contents |
 |---|---|
-| `Scandium/` | application C# / WinUI 3 (`Core/` = logique sans WinUI) |
-| `native/` | source de `MuPdfNative.dll` (C++ / MuPDF) et procédure de recompilation (`BUILD.txt`) |
-| `msix/` | fabrication du paquet MSIX et assistant d'installation / désinstallation |
-| `gfx/` | icônes (SVG source, PNG, ICO) et script de génération |
-| `tests/` | tests de logique (`dotnet run --project tests/LogiqueTests.csproj`) |
+| `Scandium/` | C# / WinUI 3 application (`Core/` = logic without WinUI) |
+| `native/` | source of `MuPdfNative.dll` (C++ / MuPDF) and rebuild instructions (`BUILD.txt`) |
+| `msix/` | MSIX packaging and the install / uninstall assistant |
+| `gfx/` | icons (SVG sources, PNG, ICO) and the generation script |
+| `tests/` | logic tests (`dotnet run --project tests/LogiqueTests.csproj`) |
 
-## Licence
+Some scripts and the in-app text are in French; the app itself is translated (see `Scandium/Core/Translations.cs`).
 
-**À choisir avant de rendre le dépôt public.** Scandium utilise [MuPDF](https://mupdf.com/), distribué sous licence **AGPL-3.0** (ou licence commerciale Artifex) : un programme qui l'incorpore doit être publié sous une licence compatible (en pratique AGPL-3.0), sauf licence commerciale. Le fichier `LICENSE` n'est donc volontairement pas fourni ici.
+## License
+
+**To be chosen before making the repository public.** Scandium uses [MuPDF](https://mupdf.com/), distributed under the **AGPL-3.0** (or a commercial license from Artifex): a program that incorporates it must be released under a compatible license (in practice AGPL-3.0) unless a commercial license is obtained. A `LICENSE` file is therefore intentionally not included yet.
