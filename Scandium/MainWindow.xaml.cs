@@ -350,17 +350,34 @@ public sealed partial class MainWindow : Window
         var files = opts.Files.Where(File.Exists).ToList();
 
         // Option « Ouvrir dans un nouvel onglet » : un fichier lancé depuis l'Explorateur rejoint la fenêtre déjà ouverte.
-        if (files.Count > 0 && Settings.OpenInNewTab && opts.WindowPos == null)
+        // Plusieurs fichiers sélectionnés = plusieurs lancements simultanés : un verrou nommé les départage (le premier
+        // reste la fenêtre qui reçoit, les autres lui envoient leur fichier puis s'effacent).
+        bool fromExplorer = files.Count > 0 && Settings.OpenInNewTab && opts.WindowPos == null;
+        System.Threading.Mutex? gate = null;
+        bool hasGate = false;
+        try
         {
-            IntPtr other = WindowInterop.FindOtherWindow();
-            Program.Trace($"Explorateur : fichier(s) recu(s), fenetre existante = {other}");
-            if (other != IntPtr.Zero && files.All(f => IsSupported(f) && WindowInterop.SendOpenRequest(other, Hwnd, IOPath.GetFullPath(f))))
+            if (fromExplorer)
             {
-                WindowInterop.BringToFront(other);
-                try { AppWindow.Hide(); } catch (Exception) { }
-                Close();
-                return;
+                gate = new System.Threading.Mutex(false, @"Local\Scandium.StartupLock");
+                try { hasGate = gate.WaitOne(10000); } catch (System.Threading.AbandonedMutexException) { hasGate = true; }
+                IntPtr other = WindowInterop.FindOtherWindow();
+                Program.Trace($"Explorateur : fichier(s) recu(s), fenetre existante = {other}");
+                if (other != IntPtr.Zero && files.All(f => IsSupported(f) && WindowInterop.SendOpenRequest(other, Hwnd, IOPath.GetFullPath(f))))
+                {
+                    WindowInterop.BringToFront(other);
+                    try { AppWindow.Hide(); } catch (Exception) { }
+                    if (hasGate) { try { gate.ReleaseMutex(); } catch (Exception) { } hasGate = false; }
+                    Environment.Exit(0);       // cette instance n'a rien à enregistrer : on ne touche pas aux réglages partagés
+                    return;
+                }
             }
+            WindowInterop.MarkReadyForFiles(Hwnd);      // à partir de maintenant, les autres lancements nous envoient leurs fichiers
+        }
+        finally
+        {
+            if (hasGate) { try { gate!.ReleaseMutex(); } catch (Exception) { } }
+            gate?.Dispose();
         }
 
         bool alone = OtherWindowCount() == 0;

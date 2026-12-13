@@ -78,6 +78,13 @@ internal static class WindowInterop
         finally { Marshal.FreeHGlobal(mem); }
     }
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool SetPropW(IntPtr hWnd, string name, IntPtr data);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetPropW(IntPtr hWnd, string name);
+    private const string ReadyProp = "Scandium.Ready";
+
+    /// <summary>Marque cette fenêtre comme prête à recevoir des fichiers venant d'autres lancements (Explorateur).</summary>
+    public static void MarkReadyForFiles(IntPtr hwnd) { try { SetPropW(hwnd, ReadyProp, (IntPtr)1); } catch (Exception) { } }
+
     private delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr lParam);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
@@ -100,7 +107,7 @@ internal static class WindowInterop
             EnumWindows((h, _) =>
             {
                 GetWindowThreadProcessId(h, out uint pid);
-                if (!ids.Contains(pid) || !IsWindowVisible(h) || GetWindow(h, 4 /* GW_OWNER */) != IntPtr.Zero) return true;
+                if (!ids.Contains(pid) || !IsWindowVisible(h) || GetWindow(h, 4 /* GW_OWNER */) != IntPtr.Zero || GetPropW(h, ReadyProp) == IntPtr.Zero) return true;
                 var sb = new System.Text.StringBuilder(256);
                 GetClassNameW(h, sb, 256);
                 if (!sb.ToString().Contains("WinUIDesktopWin32WindowClass", StringComparison.Ordinal)) return true;     // fenêtre WinUI 3 (pas une boîte de dialogue ni un fantôme)
