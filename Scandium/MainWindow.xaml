@@ -316,7 +316,7 @@
                     <ListView x:Name="OutlineList" SelectionMode="Single" IsItemClickEnabled="True"
                               ItemClick="OnOutlineItemClick" KeyDown="OnOutlineKeyDown">
                         <ListView.ItemContainerStyle>
-                            <Style TargetType="ListViewItem">
+                            <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                                 <Setter Property="MinHeight" Value="0"/>
                                 <Setter Property="Padding" Value="4,0,0,0"/>
