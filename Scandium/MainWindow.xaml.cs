@@ -1354,7 +1354,9 @@ public sealed partial class MainWindow : Window
         var last = new List<TreeViewNode>();
         foreach (OutlineEntry entry in entries)
         {
-            var node = new TreeViewNode { Content = entry, IsExpanded = tab.OutlineOpen.Contains(entry) };
+            // Le contenu du nœud est un TextBlock qui passe à la ligne (pas de DataTemplate : un x:Bind vers un type C# ordinaire plante dans un TreeView).
+            var label = new TextBlock { Text = entry.Title, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 5, 8, 5), Tag = entry };
+            var node = new TreeViewNode { Content = label, IsExpanded = tab.OutlineOpen.Contains(entry) };
             int level = Math.Min(entry.Level, last.Count);
             if (level == 0) OutlineTree.RootNodes.Add(node); else last[level - 1].Children.Add(node);
             if (last.Count > level) last.RemoveRange(level, last.Count - level);
@@ -1368,19 +1370,21 @@ public sealed partial class MainWindow : Window
     // Comme SumatraPDF : l'état déplié / replié de chaque nœud est mémorisé par document.
     private void OnOutlineExpanding(TreeView sender, TreeViewExpandingEventArgs args)
     {
-        if (CurrentTab is { } tab && args.Node.Content is OutlineEntry e) tab.OutlineOpen.Add(e);
+        if (CurrentTab is { } tab && EntryOf(args.Node.Content) is { } e) tab.OutlineOpen.Add(e);
     }
 
     private void OnOutlineCollapsed(TreeView sender, TreeViewCollapsedEventArgs args)
     {
-        if (CurrentTab is { } tab && args.Node.Content is OutlineEntry e) tab.OutlineOpen.Remove(e);
+        if (CurrentTab is { } tab && EntryOf(args.Node.Content) is { } e) tab.OutlineOpen.Remove(e);
     }
+
+    private static OutlineEntry? EntryOf(object? content) => content as OutlineEntry ?? (content as FrameworkElement)?.Tag as OutlineEntry;
 
     private DateTime _outlineKeepUntil;      // SumatraPDF « tocKeepSelection » : juste après un clic, la sélection reste sur l'entrée cliquée
 
     private void OnOutlineInvoked(TreeView sender, TreeViewItemInvokedEventArgs args)
     {
-        OutlineEntry? entry = args.InvokedItem as OutlineEntry ?? (args.InvokedItem as TreeViewNode)?.Content as OutlineEntry;
+        OutlineEntry? entry = EntryOf(args.InvokedItem) ?? EntryOf((args.InvokedItem as TreeViewNode)?.Content);
         if (entry == null || entry.Page < 0) return;
         _outlineKeepUntil = DateTime.UtcNow.AddMilliseconds(800);
         _viewer.GoToPage(entry.Page + 1);
