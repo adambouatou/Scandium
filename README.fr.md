@@ -5,6 +5,7 @@
 Lecteur PDF **rapide et léger** pour Windows 10/11 : affichage [MuPDF](https://mupdf.com/) 1.28.7, interface WinUI 3 (Fluent), impression Windows (GDI).
 
 - Onglets, page d'accueil (récents, favoris), annotations, recherche, plusieurs modes d'affichage
+- Les fichiers s'ouvrent dans un nouvel onglet ou une nouvelle fenêtre (réglage), y compris plusieurs fichiers ouverts d'un coup depuis l'Explorateur
 - Thème clair / sombre (celui de Windows par défaut), interface en français, anglais, espagnol et allemand
 - x64 uniquement · .NET 8 · Windows App SDK 1.6 · application autonome (rien à installer)
 
@@ -37,12 +38,17 @@ Pour signer avec votre propre certificat : `-PfxPath mon.pfx -PfxPassword ...`.
 
 ### Publier une version sur GitHub
 
-Le workflow `.github/workflows/build.yml` fabrique l'installeur à chaque push et, pour une étiquette `vX.Y.Z`, le joint à une *Release* :
+Le workflow `.github/workflows/build.yml` fabrique l'installeur à chaque push (tests de logique, paquet MSIX, `Scandium-Setup.exe`) et le joint à une *Release* de deux façons :
 
-```powershell
-git tag v0.1.0.1
-git push origin v0.1.0.1
-```
+- en poussant une étiquette `vX.Y.Z` ou `vX.Y.Z.W` (par exemple `v0.1.0.1`) :
+
+  ```powershell
+  git tag v0.1.0.1
+  git push origin v0.1.0.1
+  ```
+- ou en lançant le workflow à la main (*Actions → Installeur MSIX → Run workflow*) avec la version dans `release_version` (`0.1.0.1`).
+
+La release contient `Scandium-Setup.exe`, le paquet `.msix` et `Scandium.cer`. La version du paquet a toujours quatre nombres (`0.1.0.1`).
 
 ## Organisation
 
