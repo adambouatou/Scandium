@@ -420,11 +420,14 @@ internal sealed partial class DocumentViewer
     }
 
     // =========================================================================
-    //  RENDU PAR TUILES (comme RenderCache de SumatraPDF : maxTileSize) : une page est découpée en tuiles de 1024 x 1024 pixels ;
+    //  RENDU PAR TUILES (comme RenderCache de SumatraPDF : maxTileSize) : une page est découpée en tuiles de la taille de l'écran (SM_CXSCREEN x SM_CYSCREEN) ;
     //  seules les tuiles visibles (et un peu autour) sont rendues. Les tuiles déjà rendues restent en place pendant le défilement,
     //  celles qui s'éloignent sont libérées tout de suite (gConserveMemory) et leurs bitmaps réutilisés (pas d'allocations de 60 Mo).
     // =========================================================================
-    private const int TileSize = 1024;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+    // SumatraPDF : maxTileSize = taille de l'écran principal (en pixels), bornée pour rester raisonnable.
+    private static readonly int TileW = Math.Clamp(GetSystemMetrics(0 /* SM_CXSCREEN */), 640, 4096);
+    private static readonly int TileH = Math.Clamp(GetSystemMetrics(1 /* SM_CYSCREEN */), 480, 4096);
     private readonly Dictionary<(int W, int H), Stack<WriteableBitmap>> _tilePool = new();
     private int _tilePoolCount;
 
@@ -506,10 +509,10 @@ internal sealed partial class DocumentViewer
         int tx0 = 0, ty0 = 0, tx1 = -1, ty1 = -1;
         if (!r.IsEmpty)
         {
-            tx0 = Math.Max(0, (int)Math.Floor((r.X - p.Pos.X) / p.Pos.W * nW / TileSize));
-            ty0 = Math.Max(0, (int)Math.Floor((r.Y - p.Pos.Y) / p.Pos.H * nH / TileSize));
-            tx1 = Math.Min((int)Math.Ceiling(nW / TileSize) - 1, (int)Math.Ceiling((r.Right - p.Pos.X) / p.Pos.W * nW / TileSize) - 1);
-            ty1 = Math.Min((int)Math.Ceiling(nH / TileSize) - 1, (int)Math.Ceiling((r.Bottom - p.Pos.Y) / p.Pos.H * nH / TileSize) - 1);
+            tx0 = Math.Max(0, (int)Math.Floor((r.X - p.Pos.X) / p.Pos.W * nW / TileW));
+            ty0 = Math.Max(0, (int)Math.Floor((r.Y - p.Pos.Y) / p.Pos.H * nH / TileH));
+            tx1 = Math.Min((int)Math.Ceiling(nW / TileW) - 1, (int)Math.Ceiling((r.Right - p.Pos.X) / p.Pos.W * nW / TileW) - 1);
+            ty1 = Math.Min((int)Math.Ceiling(nH / TileH) - 1, (int)Math.Ceiling((r.Bottom - p.Pos.Y) / p.Pos.H * nH / TileH) - 1);
         }
 
         // Libère les tuiles hors de la zone (avec une petite hystérésis pour éviter de rendre / libérer en boucle).
@@ -531,14 +534,14 @@ internal sealed partial class DocumentViewer
             {
                 if (!(v.Tiles.TryGetValue((tx, ty), out Tile? ex0) && ex0.Done)) allDone = false;
                 if (v.Tiles.TryGetValue((tx, ty), out Tile? ex) && (ex.Done || ex.Busy)) continue;
-                double mx = p.Pos.X + (tx + 0.5) * TileSize * kx, my = p.Pos.Y + (ty + 0.5) * TileSize * ky;
+                double mx = p.Pos.X + (tx + 0.5) * TileW * kx, my = p.Pos.Y + (ty + 0.5) * TileH * ky;
                 todo.Add((tx, ty, Math.Abs(mx - cx) + Math.Abs(my - cy)));
             }
         if (allDone && v.HasStale) ClearStale(v);          // toutes les nouvelles tuiles sont la : on retire l'ancienne image
         foreach (var c in todo.OrderByDescending(c => c.D))
         {
-            int x0 = c.X * TileSize, y0 = c.Y * TileSize;
-            int x1 = (int)Math.Min(nW, x0 + TileSize), y1 = (int)Math.Min(nH, y0 + TileSize);
+            int x0 = c.X * TileW, y0 = c.Y * TileH;
+            int x1 = (int)Math.Min(nW, x0 + TileW), y1 = (int)Math.Min(nH, y0 + TileH);
             if (x1 <= x0 || y1 <= y0) continue;
             if (!v.Tiles.TryGetValue((c.X, c.Y), out Tile? t))
             {

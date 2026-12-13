@@ -1,36 +1,21 @@
 // =============================================================================
-//  MemoryTrimmer.cs  -  V2.1
-//  Rend a Windows la memoire que le programme n'utilise pas : appele apres la
-//  fermeture d'un onglet ou quand la fenetre est reduite / en arriere-plan.
-//  Le "working set" (RAM visible dans le Gestionnaire des taches) retombe alors
-//  a quelques dizaines de Mo ; les pages utiles sont rechargees au besoin.
+//  MemoryTrimmer.cs
+//  Gestion de la mémoire alignée sur SumatraPDF : SumatraPDF ne force JAMAIS Windows à reprendre la mémoire du processus (pas de
+//  EmptyWorkingSet) ; il libère simplement ce qui n'est plus utile (RenderCache::FreeNotVisible, fermeture d'un document) et laisse
+//  le système gérer. Forcer le « working set » à zéro obligeait Windows à relire les pages au retour dans la fenêtre : saccades et
+//  pages blanches. Ici : un simple ramasse-miettes (sans compactage agressif) après une fermeture d'onglet ou un passage en arrière-plan.
 // =============================================================================
 using System;
-using System.Runtime;
-using System.Runtime.InteropServices;
 
 namespace Scandium;
 
 internal static class MemoryTrimmer
 {
-    [DllImport("kernel32.dll")]
-    private static extern IntPtr GetCurrentProcess();
-
-    [DllImport("psapi.dll")]
-    private static extern bool EmptyWorkingSet(IntPtr process);
-
     public static void Trim()
     {
         try
         {
-            // 1) Le ramasse-miettes .NET libere et compacte (y compris le gros tas d'objets).
-            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
-            GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
-
-            // 2) Windows reprend les pages memoire inutilisees.
-            EmptyWorkingSet(GetCurrentProcess());
+            GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
         }
         catch (Exception)
         {
