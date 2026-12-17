@@ -1,5 +1,7 @@
 SCANDIUM - V3  (fonctions et logique de SumatraPDF 3.6.1, interface Fluent)
-=== VERSION 0.1.0.1 : MISES A JOUR ===
+=== VERSION 0.1.0.2 : MISES A JOUR ===
+
+  Nouveau en 0.1.0.2 : interface en 13 langues (pt, it, nl, ru, tr, ar de droite à gauche, zh, ja, ko ; 650 phrases traduites), recherche insensible à la casse pour les lettres accentuées, cyrilliques et grecques.
 - Nouveau paramètre (Paramètres > Ouverture des documents) « Ouvrir dans un nouvel onglet » : activé, un fichier s'ouvre dans un nouvel
   onglet (un fichier lancé depuis l'Explorateur rejoint la fenêtre déjà ouverte) ; désactivé, dans une nouvelle fenêtre. Plusieurs fichiers
   ouverts d'un coup depuis l'Explorateur donnent plusieurs onglets d'une seule fenêtre : le premier lancement devient la fenêtre « leader »,
@@ -11,7 +13,7 @@ SCANDIUM - V3  (fonctions et logique de SumatraPDF 3.6.1, interface Fluent)
   mémoire de travail du processus (SumatraPDF ne le fait pas non plus).
 - Icônes : tuile et atome recalibrés (barre des tâches, Démarrer, fichiers PDF, Scandium.exe).
 - Installeur : Scandium-Setup.exe (installeur autonome compilé en natif, publié avec le paquet .msix et le certificat) ; il autorise le
-  passage à une version plus ancienne. Numéro de version à quatre nombres (0.1.0.1) ; l'étiquette de release peut être v0.1.0.1.
+  passage à une version plus ancienne. Numéro de version à quatre nombres (0.1.0.2) ; l'étiquette de release peut être v0.1.0.2.
 - Page d'accueil : désactivée, une page vide propose d'ouvrir un fichier ; la page Accueil seule ne peut pas être fermée.
 - Réglages retirés : barres de défilement, molette (1 cran = 1 page), panneau latéral (toujours disponible avec F12).
 
@@ -280,7 +282,7 @@ INSTALLEUR (MSIX + assistant)
     double-clic sur  Build-Installer.bat
     - vérifie les outils et propose d'installer (winget) le SDK .NET 8 et le SDK Windows s'ils manquent ;
     - compile, crée le paquet .msix, le SIGNE (certificat auto-signé créé automatiquement, horodaté) et vérifie la signature ;
-    - assemble dans  msix\output  :  Scandium-Setup.exe (tout-en-un, signé), Scandium-Setup.bat, Scandium_0.1.0.1_x64.msix,
+    - assemble dans  msix\output  :  Scandium-Setup.exe (tout-en-un, signé), Scandium-Setup.bat, Scandium_0.1.0.2_x64.msix,
       Scandium.cer, Uninstall-Scandium.bat, Check-Prerequisites.bat.
     Avec votre propre certificat de signature de code :
       powershell -File msix\Build-Msix.ps1 -PfxPath mon.pfx -PfxPassword ...      (-AutoInstall : sans questions)

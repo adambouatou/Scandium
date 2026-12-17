@@ -8,7 +8,7 @@
     <AssemblyName>Scandium</AssemblyName>
     <Product>Scandium</Product>
     <AssemblyTitle>Scandium</AssemblyTitle>
-    <Version>0.1.0.1</Version>
+    <Version>0.1.0.2</Version>
     <Copyright>© 2026</Copyright>
     <ApplicationIcon>..\gfx\Scandium.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
