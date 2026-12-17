@@ -5,6 +5,7 @@
 // =============================================================================
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -557,11 +558,42 @@ internal sealed partial class PdfDocument : IDisposable
         lock (_sync)
         {
             ThrowIfDisposed();
-            var rects = new int[MaxHitsPerPage * 4];
-            int n = MuPdfNative.SearchPageEx(_handle, pageIndex, needle, scale, scale, rotation, rects, MaxHitsPerPage, matchCase ? 1 : 0);
-            if (n < 0) throw Fail();
-            return ToRects(rects, n);
+            needle = needle.Normalize(NormalizationForm.FormC);
+            var all = new List<PixelRect>();
+            foreach (string variant in SearchVariants(needle, matchCase))
+            {
+                var rects = new int[MaxHitsPerPage * 4];
+                int n = MuPdfNative.SearchPageEx(_handle, pageIndex, variant, scale, scale, rotation, rects, MaxHitsPerPage, matchCase ? 1 : 0);
+                if (n < 0) throw Fail();
+                foreach (PixelRect r in ToRects(rects, n))
+                    if (!all.Any(a => Math.Abs(a.X0 - r.X0) <= 2 && Math.Abs(a.Y0 - r.Y0) <= 2)) all.Add(r);
+            }
+            if (!matchCase && !needle.All(c => c < 128)) all = all.OrderBy(r => r.Y0 / 4).ThenBy(r => r.X0).ToList();   // variantes fusionnees : ordre de lecture
+            return all;
         }
+    }
+
+    /// <summary>
+    /// MuPDF ne replie la casse que pour l'ASCII : "привет" ne trouve pas "Привет", "école" ne trouve pas "École".
+    /// Pour un mot contenant des lettres non latines ou accentuées, on cherche donc aussi ses variantes de casse
+    /// (minuscules, majuscules, majuscule initiale de chaque mot) et on fusionne les résultats.
+    /// </summary>
+    internal static IEnumerable<string> SearchVariants(string needle, bool matchCase)
+    {
+        yield return needle;
+        if (matchCase || needle.All(c => c < 128)) yield break;
+        var seen = new HashSet<string> { needle };
+        string lower = needle.ToLowerInvariant(), upper = needle.ToUpperInvariant();
+        var title = new StringBuilder(lower.Length);
+        bool start = true;
+        foreach (char c in lower)
+        {
+            title.Append(start ? char.ToUpperInvariant(c) : c);
+            start = char.IsWhiteSpace(c) || c == '-' || c == '\'';
+        }
+        string first = lower.Length > 0 ? char.ToUpperInvariant(lower[0]) + lower.Substring(1) : lower;
+        foreach (string v in new[] { lower, upper, title.ToString(), first })
+            if (seen.Add(v)) yield return v;
     }
 
     /// <summary>Texte contenu dans un rectangle de la page (selection rectangulaire, Ctrl + glisser).</summary>

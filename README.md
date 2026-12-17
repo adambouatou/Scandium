@@ -8,7 +8,7 @@ Scandium follows the behavior of [SumatraPDF](https://www.sumatrapdfreader.org/)
 
 - Tabs, home page (recent files, favorites), annotations, search, several page layouts
 - Files open in a new tab or in a new window (setting), including several files opened at once from File Explorer
-- Light / dark theme (follows Windows by default); interface in French, English, Spanish and German
+- Light / dark theme (follows Windows by default); interface in 13 languages: French, English, Spanish, German, Portuguese, Italian, Dutch, Russian, Turkish, Arabic (right-to-left), Chinese, Japanese and Korean (menus, settings and common messages are translated; the rest falls back to English)
 - x64 only · .NET 8 · Windows App SDK 1.6 · self-contained (nothing else to install)
 
 ## Install

@@ -6,7 +6,7 @@ Lecteur PDF **rapide et léger** pour Windows 10/11 : affichage [MuPDF](https://
 
 - Onglets, page d'accueil (récents, favoris), annotations, recherche, plusieurs modes d'affichage
 - Les fichiers s'ouvrent dans un nouvel onglet ou une nouvelle fenêtre (réglage), y compris plusieurs fichiers ouverts d'un coup depuis l'Explorateur
-- Thème clair / sombre (celui de Windows par défaut), interface en français, anglais, espagnol et allemand
+- Thème clair / sombre (celui de Windows par défaut), interface en 13 langues : français, anglais, espagnol, allemand, portugais, italien, néerlandais, russe, turc, arabe (de droite à gauche), chinois, japonais et coréen (menus, paramètres et messages courants traduits ; le reste reste en anglais)
 - x64 uniquement · .NET 8 · Windows App SDK 1.6 · application autonome (rien à installer)
 
 ## Installer

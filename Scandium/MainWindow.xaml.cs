@@ -61,6 +61,13 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (L.IsRtl)
+        {
+            // Arabe : interface en miroir ; la barre de titre (onglets + boutons systeme) et les pages du document restent de gauche a droite.
+            RootGrid.FlowDirection = FlowDirection.RightToLeft;
+            TitleRow.FlowDirection = FlowDirection.LeftToRight;
+            PageScroll.FlowDirection = FlowDirection.LeftToRight;
+        }
         HookTabDrag();
         Title = "Scandium";
         try { AppWindow.SetIcon(IOPath.Combine(AppContext.BaseDirectory, "Assets", "Scandium.ico")); } catch (Exception) { }

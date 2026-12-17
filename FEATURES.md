@@ -31,4 +31,5 @@ Scandium reproduces the reading logic of **SumatraPDF 3.6.1** on top of **MuPDF 
 
 ## Interface
 - Windows 11 Fluent look, Mica backdrop, light / dark theme (follows Windows), command palette (Ctrl+K).
-- Interface in French, English, Spanish and German.
+- Interface in 13 languages (fr, en, es, de, pt, it, nl, ru, tr, ar with right-to-left layout, zh, ja, ko); untranslated sentences fall back to English.
+- Text search is case-insensitive for accented, Cyrillic and Greek letters too (case variants are searched on top of MuPDF, which only folds ASCII); selection and copy use MuPDF Unicode text (Arabic, CJK, Cyrillic).

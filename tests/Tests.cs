@@ -504,7 +504,7 @@ static class T
         bool tableOk = true, placeholdersOk = true;
         foreach (var kv in Translations.Table)
         {
-            if (kv.Value.Length != L.Languages.Length - 1) tableOk = false;
+            if (kv.Value.Length != 3) tableOk = false;
             foreach (string tr in kv.Value)
             {
                 if (tr.Length == 0 && kv.Key.Trim().Length > 0) tableOk = false;
@@ -514,6 +514,22 @@ static class T
         }
         True("table : une traduction par langue, jamais vide", tableOk);
         True("table : mêmes valeurs {0}, {1}… que le français", placeholdersOk);
+        bool moreOk = true;
+        foreach (var kv in TranslationsMore.Table)
+        {
+            if (kv.Value.Length != L.Languages.Length - 4 || !Translations.Table.ContainsKey(kv.Key)) moreOk = false;
+            foreach (string tr in kv.Value)
+            {
+                if (tr.Length == 0) moreOk = false;
+                for (int i = 0; i < 6; i++)
+                    if (kv.Key.Contains("{" + i) != tr.Contains("{" + i)) moreOk = false;
+            }
+        }
+        True("langues ajoutées : 9 colonnes, clés connues, valeurs {0} identiques", moreOk);
+        L.Set("ja"); True("japonais : Fermer traduit ou anglais", L.T("Ouvrir un fichier…") != "Ouvrir un fichier…");
+        L.Set("ar"); True("arabe : RTL", L.IsRtl && L.T("Fichier") == "ملف");
+        L.Set("ru"); True("russe : phrase manquante -> anglais", L.T("Fermer") != "Fermer");
+        L.Set("ja"); True("date japonaise", L.Date(new DateTime(2026, 12, 12)) == "2026年12月12日");
         L.Set("en");
         True("anglais : Fermer = Close", L.T("Fermer") == "Close");
         True("anglais : texte avec valeur", L.F($"Page {3} ajoutée aux favoris") == "Page 3 added to favorites");
