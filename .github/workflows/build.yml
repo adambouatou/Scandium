@@ -65,6 +65,7 @@ jobs:
           Copy-Item setup-out/Scandium-Setup.exe msix/output/Scandium-Setup.exe -Force
           Get-Item msix/output/Scandium-Setup.exe | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
+        continue-on-error: true      # quota de stockage Actions atteint : ne doit pas empecher la Release
         with:
           name: Scandium-installeur
           path: msix/output/*
