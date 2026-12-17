@@ -71,4 +71,8 @@ Some scripts and the in-app text are in French; the app itself is translated (se
 
 ## License
 
-**To be chosen before making the repository public.** Scandium uses [MuPDF](https://mupdf.com/), distributed under the **AGPL-3.0** (or a commercial license from Artifex). SumatraPDF itself is released under the GPL-3.0 with parts under other licenses. A program that incorporates it must be released under a compatible license (in practice AGPL-3.0) unless a commercial license is obtained. A `LICENSE` file is therefore intentionally not included yet.
+Scandium is free software: you can redistribute it and/or modify it under the terms of the **GNU Affero General Public License, version 3 or (at your option) any later version** — see [LICENSE](LICENSE). This follows from the license of [MuPDF](https://mupdf.com/) (AGPL-3.0), which is statically linked into `MuPdfNative.dll`.
+
+Third-party components and the source corresponding to the binary DLL: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
+
+This program is distributed in the hope that it will be useful, but **without any warranty**.

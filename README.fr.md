@@ -67,4 +67,8 @@ La release contient `Scandium-Setup.exe`, le paquet `.msix` et `Scandium.cer`. L
 
 ## Licence
 
-**À choisir avant de rendre le dépôt public.** Scandium utilise [MuPDF](https://mupdf.com/), distribué sous licence **AGPL-3.0** (ou licence commerciale Artifex) : un programme qui l'incorpore doit être publié sous une licence compatible (en pratique AGPL-3.0), sauf licence commerciale. Le fichier `LICENSE` n'est donc volontairement pas fourni ici.
+Scandium est un logiciel libre : vous pouvez le redistribuer et/ou le modifier selon les termes de la **GNU Affero General Public License, version 3 ou (à votre choix) toute version ultérieure** — voir [LICENSE](LICENSE). Cela découle de la licence de [MuPDF](https://mupdf.com/) (AGPL-3.0), lié statiquement dans `MuPdfNative.dll`.
+
+Composants tiers et sources correspondant à la DLL : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Sécurité : [SECURITY.md](SECURITY.md).
+
+Ce programme est distribué dans l'espoir qu'il sera utile, mais **sans aucune garantie**.

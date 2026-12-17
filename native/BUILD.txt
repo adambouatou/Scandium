@@ -1,3 +1,6 @@
+NOTE: the shipped DLL was built before the last fix to outline destinations in MuPdfNative.cpp (links resolved via fz_resolve_link);
+the C# side works around it (Scandium repairs destinations by text search). Rebuild the DLL to get the native fix.
+
 REBUILDING MuPdfNative.dll (optional)  -  38 exported functions: opening with a password,
 region rendering, links, selection, case-sensitive search, content area, metadata,
 annotations (AnnotCount/Get/Create/CreateMarkup/Set/SetRectPx/Delete/Rects, SetHideAnnots, DocSave...)
