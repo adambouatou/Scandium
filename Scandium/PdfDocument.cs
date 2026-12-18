@@ -553,12 +553,80 @@ internal sealed partial class PdfDocument : IDisposable
     //  Recherche et texte d'un rectangle
     // ---------------------------------------------------------------------
     /// <summary>Resultats de recherche d'une page avec option de casse (rectangles en pixels). Peut bloquer.</summary>
+    /// <summary>Resultats de recherche d'une page, UN rectangle par occurrence (pour passer au resultat suivant). Une occurrence coupee en fin de ligne n'est comptee qu'une fois (premiere partie).</summary>
     public IReadOnlyList<PixelRect> SearchPageEx(int pageIndex, string needle, float scale, int rotation, bool matchCase)
+    {
+        lock (_sync)
+        {
+            List<PixelRect> all = SearchRects(pageIndex, needle, scale, rotation, matchCase);
+            // Les coupures de ligne sont reperees a l'echelle 1, sans rotation : le meme resultat quel que soit le zoom (la liste des
+            // resultats doit etre la meme pour la recherche de page en page et pour l'affichage).
+            List<PixelRect> basis = scale == 1f && rotation == 0 ? all : SearchRects(pageIndex, needle, 1f, 0, matchCase);
+            bool[] cont = basis.Count == all.Count ? ContinuationFlags(pageIndex, basis, needle, 1f, 0) : new bool[all.Count];
+            var first = new List<PixelRect>(all.Count);
+            for (int i = 0; i < all.Count; i++) if (!cont[i]) first.Add(all[i]);
+            return first;
+        }
+    }
+
+    /// <summary>Tous les rectangles a surligner (une occurrence sur deux lignes en a deux).</summary>
+    public IReadOnlyList<PixelRect> SearchPageAll(int pageIndex, string needle, float scale, int rotation, bool matchCase)
+    {
+        lock (_sync) return SearchRects(pageIndex, needle, scale, rotation, matchCase);
+    }
+
+    /// <summary>
+    /// MuPDF renvoie un rectangle par ligne : "internationalisation" coupe en "interna-" / "tionalisation", ou une phrase sur deux lignes, donne deux rectangles.
+    /// cont[i] = vrai si le rectangle i prolonge l'occurrence commencee au rectangle i-1. On ne teste que les paires qui ressemblent a
+    /// une coupure de ligne (ligne suivante, debut a gauche) et on verifie par le texte que le mot cherche n'est entier dans aucun des deux.
+    /// </summary>
+    private bool[] ContinuationFlags(int pageIndex, List<PixelRect> rects, string needle, float scale, int rotation)
+    {
+        var cont = new bool[rects.Count];
+        if (rects.Count < 2 || rotation != 0 || SearchText.HasRtl(needle)) return cont;
+        string want = Squash(SearchText.NormalizeNeedle(needle));
+        if (want.Length == 0) return cont;
+        try
+        {
+            for (int i = 1; i < rects.Count; i++)
+            {
+                PixelRect p = rects[i - 1], r = rects[i];
+                int h = Math.Max(1, p.Height);
+                bool nextLine = r.Y0 >= p.Y0 + h * 0.6 && r.Y0 <= p.Y0 + h * 3 && r.X0 <= p.X0;
+                if (!nextLine) continue;
+                string t1 = Squash(BandText(pageIndex, scale, rotation, p));
+                if (t1.Contains(want, StringComparison.Ordinal)) continue;            // l'occurrence est entiere sur la premiere ligne
+                string t2 = Squash(BandText(pageIndex, scale, rotation, r));
+                if ((t1 + t2).Contains(want, StringComparison.Ordinal)) cont[i] = true;
+            }
+        }
+        catch (InvalidOperationException) { /* texte illisible : un resultat par rectangle */ }
+        return cont;
+    }
+
+    /// <summary>Texte d'un resultat : bande centrale de la ligne (les lignes voisines se chevauchent) un peu elargie sur les cotes (dernier caractere).</summary>
+    private string BandText(int pageIndex, float scale, int rotation, PixelRect r)
+    {
+        double h = Math.Max(1, r.Height);
+        return GetRectText(pageIndex, scale, rotation, r.X0 - 2, r.Y0 + h * 0.3, r.X1 + 2, r.Y1 - h * 0.3);
+    }
+
+    /// <summary>Texte reduit a ses lettres et chiffres, sans casse ni accents : pour comparer une phrase coupee en fin de ligne.</summary>
+    private static string Squash(string s)
+    {
+        var sb = new StringBuilder(s.Length);
+        foreach (char c in Formatting.Fold(s)) if (char.IsLetterOrDigit(c)) sb.Append(c);
+        return sb.ToString();
+    }
+
+    private List<PixelRect> SearchRects(int pageIndex, string needle, float scale, int rotation, bool matchCase)
     {
         lock (_sync)
         {
             ThrowIfDisposed();
             var all = new List<PixelRect>();
+            needle = SearchText.NormalizeNeedle(needle);
+            if (needle.Length == 0) return all;
             var variants = SearchText.Variants(needle, matchCase, L.Code == "tr");
             int contributing = 0;                       // variantes qui ont apporte au moins un resultat nouveau
             foreach (string variant in variants)

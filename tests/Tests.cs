@@ -567,6 +567,14 @@ static class T
         True("jamais plus de 10 variantes", SearchText.Variants("مرحبا بالعالم Привет École", false, true).Count <= 10);
         var merged = SearchText.MergeAdjacent(new[] { (30, 10, 40, 30), (20, 10, 30, 30), (10, 10, 20, 30), (80, 10, 90, 30), (10, 50, 20, 70) });
         True("arabe/hébreu : rectangles par lettre fusionnés par occurrence", merged.Count == 3 && merged.Contains((10, 10, 40, 30)) && merged.Contains((80, 10, 90, 30)));
+        var nat = new[] { "fichier10.pdf", "Fichier2.pdf", "fichier1.pdf", "fichier02.pdf", "дело10.pdf", "дело9.pdf" }.OrderBy(x => x, NaturalComparer.Instance).ToArray();
+        True("tri naturel : 1, 2, 02, 10 (sans tenir compte de la casse)", nat[0] == "fichier1.pdf" && nat[1] == "Fichier2.pdf" && nat[2] == "fichier02.pdf" && nat[3] == "fichier10.pdf");
+        True("tri naturel : cyrillique 9 avant 10", Array.IndexOf(nat, "дело9.pdf") < Array.IndexOf(nat, "дело10.pdf"));
+        True("tri naturel : égalité", NaturalComparer.Instance.Compare("A1", "a1") == 0 && NaturalComparer.Instance.Compare("a", "a1") < 0);
+        True("recherche : retours à la ligne, tabulations, espaces multiples -> un espace", SearchText.NormalizeNeedle("  hello\r\n\tworld   again ") == "hello world again");
+        True("recherche : caractères invisibles retirés (marques RTL, largeur nulle, trait d'union conditionnel)", SearchText.NormalizeNeedle("\u200Fمرحبا\u200B\u00AD") == "مرحبا");
+        True("recherche : espaces insécables = espaces", SearchText.NormalizeNeedle("a\u00A0b") == "a b");
+        True("recherche : texte vide ou espaces seuls -> vide", SearchText.NormalizeNeedle(" \r\n\t ") == "");
         True("copie : formes de présentation arabes -> lettres normales", SearchText.NormalizeCopied("\uFEE3\uFEAE\uFEA3\uFE92\uFE8E Hello ＡＢＣ ﬁ") == "مرحبا Hello ＡＢＣ ﬁ");
         True("RTL : détection hébreu / arabe", SearchText.HasRtl("שלום") && SearchText.HasRtl("ﻣﺮﺣﺒﺎ") && !SearchText.HasRtl("Привет 你好"));
 

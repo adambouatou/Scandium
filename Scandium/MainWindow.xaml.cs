@@ -1653,7 +1653,7 @@ public sealed partial class MainWindow : Window
         FavoritesTitle.Text = count > 0 ? L.F($"Favoris ({count})") : L.T("Favoris");
 
         foreach (FavoriteEntry fav in _data.Favorites
-                     .OrderBy(f => IOPath.GetFileName(f.Path), StringComparer.CurrentCultureIgnoreCase).ThenBy(f => f.Page))
+                     .OrderBy(f => IOPath.GetFileName(f.Path), NaturalComparer.Instance).ThenBy(f => f.Page))
             FavoritesGrid.Items.Add(MakeFavoriteCard(fav));
     }
 

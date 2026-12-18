@@ -20,6 +20,26 @@ internal static class SearchText
 
     public static bool HasRtl(string s) => s.Any(IsRtlChar);
 
+    /// <summary>
+    /// Nettoie un texte tape ou colle dans la barre de recherche : caracteres invisibles (espace de largeur nulle, marques de direction
+    /// copiees avec de l'arabe ou de l'hebreu, trait d'union conditionnel), retours a la ligne, tabulations et espaces multiples
+    /// deviennent un seul espace ; espaces de debut et de fin retires.
+    /// </summary>
+    public static string NormalizeNeedle(string s)
+    {
+        var sb = new StringBuilder(s.Length);
+        bool space = false;
+        foreach (char c in s)
+        {
+            if (c is '\u200B' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF' or '\u00AD' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069')) continue;
+            if (char.IsWhiteSpace(c)) { space = true; continue; }
+            if (space && sb.Length > 0) sb.Append(' ');
+            space = false;
+            sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
     /// <summary>Ecritures a essayer pour un texte cherche. La premiere est toujours le texte tel que tape.</summary>
     public static IReadOnlyList<string> Variants(string needle, bool matchCase, bool turkish = false)
     {

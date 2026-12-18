@@ -456,7 +456,7 @@ public sealed partial class MainWindow
             case Cmd.FindNextSel: case Cmd.FindPrevSel:
             {
                 string selected = _viewer.GetSelectedText().Trim();
-                if (selected.Length > 0) SetSearchBoxText(selected.Split('\n')[0].Trim());
+                if (selected.Length > 0) SetSearchBoxText(SearchText.NormalizeNeedle(selected));   // plusieurs lignes : une seule phrase (la recherche passe les fins de ligne)
                 await FindAsync(cmd == Cmd.FindNextSel);
                 break;
             }
@@ -526,7 +526,7 @@ public sealed partial class MainWindow
         string? dir = IOPath.GetDirectoryName(tab.Path);
         if (dir == null) return;
         List<string> files = Directory.EnumerateFiles(dir).Where(IsSupported)
-            .OrderBy(f => IOPath.GetFileName(f), StringComparer.CurrentCultureIgnoreCase).ToList();
+            .OrderBy(f => IOPath.GetFileName(f), NaturalComparer.Instance).ToList();
         int i = files.FindIndex(f => string.Equals(f, tab.Path, StringComparison.OrdinalIgnoreCase));
         int j = i + delta;
         if (i < 0 || j < 0 || j >= files.Count) { ShowToast(delta > 0 ? L.T("Dernier fichier du dossier") : L.T("Premier fichier du dossier")); return; }

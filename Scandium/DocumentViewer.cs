@@ -639,7 +639,7 @@ internal sealed partial class DocumentViewer
             var result = await doc.RunBackground(() =>
             {
                 IReadOnlyList<PixelRect> hits = string.IsNullOrEmpty(needle)
-                    ? Array.Empty<PixelRect>() : doc.SearchPageEx(pageIndex, needle, scale, rot, matchCase);
+                    ? Array.Empty<PixelRect>() : doc.SearchPageAll(pageIndex, needle, scale, rot, matchCase);
                 (PixelRect, PdfLink)[] l = links ? doc.GetLinks(pageIndex, scale, rot) ?? Array.Empty<(PixelRect, PdfLink)>()
                                                   : Array.Empty<(PixelRect, PdfLink)>();
                 return (hits: hits.ToArray(), links: l);
