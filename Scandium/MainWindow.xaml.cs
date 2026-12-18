@@ -430,7 +430,12 @@ public sealed partial class MainWindow : Window
     private async Task<DocumentTab?> OpenPathAsync(string path, bool select = true, int? startPage = null,
                                                    double? startZoom = null, PageArrangement? startView = null, bool? startContinuous = null)
     {
-        path = IOPath.GetFullPath(path);
+        try { path = IOPath.GetFullPath(path); }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or System.Security.SecurityException)
+        {
+            ShowToast(L.T("Impossible d'ouvrir le fichier") + " : " + path);        // chemin invalide (caractere interdit...)
+            return null;
+        }
 
         // Deja en cours d'ouverture (double clic, glisser-deposer repete) : on n'ouvre pas deux fois le meme fichier.
         if (!_opening.Add(path.ToLowerInvariant())) return null;
@@ -478,7 +483,7 @@ public sealed partial class MainWindow : Window
             {
                 string[] parts = line.TrimEnd('\r').Split('\t', 2);
                 if (parts.Length != 2 || !long.TryParse(parts[0], out long ticks)) continue;
-                if (DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc) > TimeSpan.FromSeconds(120)) continue;      // trop ancien : ignoré
+                if (DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc) > TimeSpan.FromMinutes(15)) continue;      // trop ancien (reste d'une session plantée) : ignoré ; large, car un mot de passe à saisir peut retenir la file longtemps
                 string path = parts[1];
                 if (!IOPath.IsPathRooted(path) || !IsSupported(path) || !File.Exists(path)) continue;
                 if (!paths.Contains(path, StringComparer.OrdinalIgnoreCase)) paths.Add(path);
@@ -498,7 +503,8 @@ public sealed partial class MainWindow : Window
     /// nouvel onglet, ou nouvelle fenêtre si l'option « Ouvrir dans un nouvel onglet » est désactivée.</summary>
     private async Task<DocumentTab?> OpenUserFileAsync(string path, int? page = null)
     {
-        path = IOPath.GetFullPath(path);
+        try { path = IOPath.GetFullPath(path); }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return await OpenPathAsync(path); }
         bool alreadyHere = Tabs.TabItems.OfType<TabViewItem>().Any(t => t.Tag is DocumentTab d && string.Equals(d.Path, path, StringComparison.OrdinalIgnoreCase));
         if (Settings.OpenInNewTab || alreadyHere) return await OpenPathAsync(path);
         if (!File.Exists(path) || !IsSupported(path)) return await OpenPathAsync(path);      // l'erreur habituelle s'affiche ici
@@ -564,18 +570,28 @@ public sealed partial class MainWindow : Window
         }
         ShowStatus(L.T("Prêt"));
 
-        var tab = new DocumentTab(doc!, path, password);
-        FileRecord? state = Settings.RememberState ? _data.Find(path) : null;
-        if (startPage != null || startZoom != null || startView != null)
+        DocumentTab tab;
+        try
         {
-            state ??= new FileRecord { Path = path };
-            if (startPage is { } p) { state.Page = p; state.ScrollX = -1; state.ScrollY = -1; }
-            if (startZoom is { } z) state.Zoom = z;
-            if (startView is { } v) state.Layout = v;
-            if (startContinuous is { } c) state.Continuous = c;
+            tab = new DocumentTab(doc!, path, password);
+            FileRecord? state = Settings.RememberState ? _data.Find(path) : null;
+            if (startPage != null || startZoom != null || startView != null)
+            {
+                state ??= new FileRecord { Path = path };
+                if (startPage is { } p) { state.Page = p; state.ScrollX = -1; state.ScrollY = -1; }
+                if (startZoom is { } z) state.Zoom = z;
+                if (startView is { } v) state.Layout = v;
+                if (startContinuous is { } c) state.Continuous = c;
+            }
+            tab.ShowLinks = Settings.ShowLinks;
+            tab.BuildLayout(sizes, new SizeD(Math.Max(300, PageScroll.ActualWidth), Math.Max(300, PageScroll.ActualHeight)), state, Settings);
         }
-        tab.ShowLinks = Settings.ShowLinks;
-        tab.BuildLayout(sizes, new SizeD(Math.Max(300, PageScroll.ActualWidth), Math.Max(300, PageScroll.ActualHeight)), state, Settings);
+        catch (Exception ex)
+        {
+            doc!.Dispose();                       // document sans page exploitable (taille nulle...) : on ne laisse pas le fichier verrouille
+            await ShowMessageAsync(L.T("Impossible d'ouvrir le fichier"), ex.Message);
+            return null;
+        }
         _data.MarkOpened(path);
 
         var item = new TabViewItem
@@ -1216,7 +1232,7 @@ public sealed partial class MainWindow : Window
                 EnableRaisingEvents = true
             };
             // Beaucoup de logiciels (LaTeX, exports...) enregistrent dans un fichier temporaire puis le renomment : il faut aussi ecouter Created / Renamed.
-            FileSystemEventHandler changed = (_, _) => DispatcherQueue.TryEnqueue(() => { _reloadPending.Add(tab); _reloadTimer.Stop(); _reloadTimer.Start(); });
+            FileSystemEventHandler changed = (_, _) => DispatcherQueue.TryEnqueue(() => { _reloadRetries.Remove(tab); _reloadPending.Add(tab); _reloadTimer.Stop(); _reloadTimer.Start(); });
             w.Changed += changed; w.Created += changed;
             w.Renamed += (_, _) => changed(null!, null!);
             _watchers[tab] = w;
@@ -1224,8 +1240,11 @@ public sealed partial class MainWindow : Window
         catch (Exception) { /* dossier reseau, droits... : pas de rechargement automatique */ }
     }
 
+    private readonly Dictionary<DocumentTab, int> _reloadRetries = new();
+
     private void UnwatchFile(DocumentTab tab)
     {
+        _reloadRetries.Remove(tab);
         if (_watchers.Remove(tab, out FileSystemWatcher? w)) w.Dispose();
         _reloadPending.Remove(tab);
     }
@@ -1263,10 +1282,15 @@ public sealed partial class MainWindow : Window
             if (!ok || doc == null)
             {
                 if (!silent) ShowToast(L.T("Impossible de recharger le document"));
-                return;     // fichier en cours d'ecriture : on reessaiera au prochain changement
+                // Fichier encore en cours d'ecriture (verrouille ou tronque) : le dernier evenement du systeme peut deja etre passe,
+                // donc on reessaie quelques fois au lieu d'attendre un changement qui peut ne jamais venir.
+                _reloadRetries.TryGetValue(tab, out int tries);
+                if (silent && tries < 6) { _reloadRetries[tab] = tries + 1; _reloadPending.Add(tab); _reloadTimer.Start(); }
+                return;
             }
             SizeD[] sizes = await Task.Run(doc.GetAllPageSizes);
             if (Tabs.TabItems.OfType<TabViewItem>().All(t => t.Tag != tab)) { doc.Dispose(); return; }     // onglet ferme pendant le chargement
+            _reloadRetries.Remove(tab);
             tab.ReplaceDocument(doc, sizes, new SizeD(Math.Max(300, PageScroll.ActualWidth), Math.Max(300, PageScroll.ActualHeight)));
             handedOver = true;
             if (CurrentTab == tab) ShowCurrentTab();
