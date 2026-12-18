@@ -250,7 +250,7 @@ internal static class PrintLogic
                                             int dpiX, int dpiY, int areaW, int areaH, PrintFit fit,
                                             double scalePercent = 100, bool autoRotate = true)
     {
-        if (wPt <= 0 || hPt <= 0) { wPt = 595; hPt = 842; }
+        if (!(wPt > 0 && wPt < 1e6) || !(hPt > 0 && hPt < 1e6)) { wPt = 595; hPt = 842; }      // 0, negatif, NaN, infini : A4
         if (dpiX <= 0) dpiX = 300;
         if (dpiY <= 0) dpiY = dpiX;
         if (areaW <= 0) areaW = 1;
@@ -278,8 +278,8 @@ internal static class PrintLogic
             _ => Math.Min(1.0, toFit)
         };
 
-        int destW = Math.Max(1, (int)Math.Round(devW * factor));
-        int destH = Math.Max(1, (int)Math.Round(devH * factor));
+        int destW = (int)Math.Clamp(Math.Round(devW * factor), 1, 100000);
+        int destH = (int)Math.Clamp(Math.Round(devH * factor), 1, 100000);
         return new SheetLayout(rotation, destW, destH, (areaW - destW) / 2, (areaH - destH) / 2);
     }
 
