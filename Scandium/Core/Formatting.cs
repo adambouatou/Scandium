@@ -68,7 +68,9 @@ internal static class Formatting
     /// <summary>Minuscules et sans accents, pour comparer "Rotation" et "rotatión".</summary>
     public static string Fold(string text)
     {
-        string d = text.Normalize(NormalizationForm.FormD);
+        string d;
+        try { d = text.Normalize(NormalizationForm.FormD); }
+        catch (ArgumentException) { d = text; }          // moitie de caractere hors BMP : on compare tel quel
         var sb = new StringBuilder(d.Length);
         foreach (char c in d)
             if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(char.ToLowerInvariant(c));

@@ -235,6 +235,46 @@ static class T
           True("étendue : espace = séparateur", okR && string.Join(",", rp) == "1,3");
           okR = PrintLogic.TryParseRange("1 - 3", 10, out rp, out _);
           True("étendue : espaces autour du tiret conservés", okR && string.Join(",", rp) == "1,2,3"); }
+        {   // mise en page : suite aleatoire d'actions (modes, zoom, rotation, defilement), les invariants doivent toujours tenir
+            var rnd = new Random(5); int bad = 0, exc = 0;
+            var kinds = (PageArrangement[])Enum.GetValues(typeof(PageArrangement));
+            double[] zooms = { Z.FitPage, Z.FitWidth, Z.FitContent, 50, 100, 800, 6400 };
+            for (int it = 0; it < 300; it++)
+            {
+                int fn = rnd.Next(1, 40); var sz = new List<SizeD>();
+                for (int fi = 0; fi < fn; fi++) sz.Add(new SizeD(rnd.Next(10) == 0 ? rnd.Next(1, 20) : rnd.Next(50, 5000), rnd.Next(10) == 0 ? rnd.Next(1, 20) : rnd.Next(50, 5000)));
+                try
+                {
+                    var fl = new PageLayout(sz);
+                    fl.SetViewport(new SizeD(rnd.Next(50, 3000), rnd.Next(50, 2000)));
+                    fl.Initialize(kinds[rnd.Next(kinds.Length)], rnd.Next(2) == 0, zooms[rnd.Next(7)], rnd.Next(4) * 90, rnd.Next(1, fn + 1));
+                    for (int fk = 0; fk < 25; fk++)
+                    {
+                        switch (rnd.Next(10))
+                        {
+                            case 0: fl.SetViewport(new SizeD(rnd.Next(50, 3000), rnd.Next(50, 2000))); break;
+                            case 1: fl.SetZoomVirtual(zooms[rnd.Next(7)], new PointD(rnd.Next(0, 1000), rnd.Next(0, 1000))); break;
+                            case 2: fl.SetRotation(rnd.Next(4) * 90); break;
+                            case 3: fl.SetDisplayMode(kinds[rnd.Next(kinds.Length)], rnd.Next(2) == 0); break;
+                            case 4: fl.GoToPage(rnd.Next(1, fn + 1), rnd.Next(0, 500)); break;
+                            case 5: fl.GoToNextPage(); fl.GoToPrevPage(); break;
+                            case 6: fl.ScrollYBy(rnd.Next(-3000, 3000), rnd.Next(2) == 0); break;
+                            case 7: fl.ZoomIn(); fl.ZoomOut(); break;
+                            case 8: fl.KeyScrollPage(rnd.Next(2) * 2 - 1); fl.KeyScrollHalfPage(1); break;
+                            case 9: fl.SetViewOffset(rnd.Next(-500, 9000), rnd.Next(-500, 90000)); break;
+                        }
+                        int cp = fl.CurrentPageNo(), dp = fl.DisplayPageNo();
+                        if (cp < 1 || cp > fn || dp < 1 || dp > fn || double.IsNaN(fl.ViewX) || double.IsNaN(fl.ViewY) || fl.ZoomReal <= 0 || double.IsNaN(fl.Canvas.W)
+                            || fl.ViewX < -0.5 || fl.ViewY < -0.5 || fl.ViewY > fl.MaxViewY + 1) bad++;
+                    }
+                }
+                catch (Exception) { exc++; }
+            }
+            True("mise en page : 7500 actions aleatoires, invariants respectes", bad == 0 && exc == 0);
+        }
+        True("zoom NaN en ligne de commande -> 100 %", StartupOptions.Parse(new[] { "-zoom", "NaN", "a.pdf" }).Zoom == Z.Actual);
+        True("texte colle avec moitie de caractere : pas d'exception", SearchText.NormalizeNeedle("a\uD800b") == "ab" && Formatting.Fold("a\uD800B").Length > 0);
+        True("emoji conservé dans la recherche", SearchText.NormalizeNeedle(" 😀  x ") == "😀 x");
         True("date PDF", Formatting.PdfDate("D:20240131123045+01'00'") == "31/01/2024 12:30");
         True("date PDF sans heure", Formatting.PdfDate("D:20200615") == "15/06/2020 00:00");
         True("date illisible conservée", Formatting.PdfDate("n'importe quoi") == "n'importe quoi");

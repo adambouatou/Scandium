@@ -88,7 +88,7 @@ internal sealed class StartupOptions
             case "fitcontent": case "fit-content": case "fit content": return Z.FitContent;
         }
         t = t.TrimEnd('%');
-        if (!double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out double z) || z < 1) return Z.Actual;
+        if (!double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out double z) || !(z >= 1)) return Z.Actual;      // !(z >= 1) : attrape aussi NaN
         return Math.Clamp(z, Z.Min, Z.Max);
     }
 

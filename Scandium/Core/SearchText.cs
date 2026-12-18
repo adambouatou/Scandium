@@ -29,15 +29,23 @@ internal static class SearchText
     {
         var sb = new StringBuilder(s.Length);
         bool space = false;
-        foreach (char c in s)
+        for (int i = 0; i < s.Length; i++)
         {
+            char c = s[i];
+            if (char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) { space = Flush(sb, space); sb.Append(c).Append(s[++i]); continue; }   // caractere hors BMP (emoji, idéogrammes rares)
+            if (char.IsSurrogate(c)) continue;      // moitie orpheline (texte colle abime) : Normalize() leverait une exception
             if (c is '\u200B' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF' or '\u00AD' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069')) continue;
             if (char.IsWhiteSpace(c)) { space = true; continue; }
-            if (space && sb.Length > 0) sb.Append(' ');
-            space = false;
+            space = Flush(sb, space);
             sb.Append(c);
         }
         return sb.ToString();
+    }
+
+    private static bool Flush(StringBuilder sb, bool space)
+    {
+        if (space && sb.Length > 0) sb.Append(' ');
+        return false;
     }
 
     /// <summary>Ecritures a essayer pour un texte cherche. La premiere est toujours le texte tel que tape.</summary>
