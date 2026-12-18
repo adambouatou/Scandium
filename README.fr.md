@@ -29,7 +29,7 @@ dotnet build Scandium.sln -c Debug -p:Platform=x64      # ou ouvrez Scandium.sln
 ### Fabriquer l'installeur MSIX
 
 ```powershell
-.\Build-Installer.bat          # ou : .\msix\Build-Msix.ps1 -Version 0.1.0.2
+.\Build-Installer.bat          # ou : .\msix\Build-Msix.ps1 -Version 0.1.0.3
 ```
 
 Résultat dans `msix\output` : `Scandium-Setup.exe`, `Scandium_<version>_x64.msix`, `Scandium.cer`, `Uninstall-Scandium.bat`…
@@ -40,15 +40,15 @@ Pour signer avec votre propre certificat : `-PfxPath mon.pfx -PfxPassword ...`.
 
 Le workflow `.github/workflows/build.yml` fabrique l'installeur à chaque push (tests de logique, paquet MSIX, `Scandium-Setup.exe`) et le joint à une *Release* de deux façons :
 
-- en poussant une étiquette `vX.Y.Z` ou `vX.Y.Z.W` (par exemple `v0.1.0.2`) :
+- en poussant une étiquette `vX.Y.Z` ou `vX.Y.Z.W` (par exemple `v0.1.0.3`) :
 
   ```powershell
-  git tag v0.1.0.2
-  git push origin v0.1.0.2
+  git tag v0.1.0.3
+  git push origin v0.1.0.3
   ```
-- ou en lançant le workflow à la main (*Actions → Installeur MSIX → Run workflow*) avec la version dans `release_version` (`0.1.0.2`).
+- ou en lançant le workflow à la main (*Actions → Installeur MSIX → Run workflow*) avec la version dans `release_version` (`0.1.0.3`).
 
-La release contient `Scandium-Setup.exe`, le paquet `.msix` et `Scandium.cer`. La version du paquet a toujours quatre nombres (`0.1.0.2`).
+La release contient `Scandium-Setup.exe`, le paquet `.msix` et `Scandium.cer`. La version du paquet a toujours quatre nombres (`0.1.0.3`).
 
 ## Organisation
 

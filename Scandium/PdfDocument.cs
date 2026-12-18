@@ -376,7 +376,7 @@ internal sealed partial class PdfDocument : IDisposable
             }
 
             int end = Array.IndexOf(buffer, (byte)0);
-            return Encoding.UTF8.GetString(buffer, 0, end < 0 ? buffer.Length : end);
+            return SearchText.NormalizeCopied(Encoding.UTF8.GetString(buffer, 0, end < 0 ? buffer.Length : end));
         }
     }
 
@@ -558,43 +558,29 @@ internal sealed partial class PdfDocument : IDisposable
         lock (_sync)
         {
             ThrowIfDisposed();
-            needle = needle.Normalize(NormalizationForm.FormC);
             var all = new List<PixelRect>();
-            foreach (string variant in SearchVariants(needle, matchCase))
+            var variants = SearchText.Variants(needle, matchCase, L.Code == "tr");
+            foreach (string variant in variants)
             {
                 var rects = new int[MaxHitsPerPage * 4];
                 int n = MuPdfNative.SearchPageEx(_handle, pageIndex, variant, scale, scale, rotation, rects, MaxHitsPerPage, matchCase ? 1 : 0);
                 if (n < 0) throw Fail();
-                foreach (PixelRect r in ToRects(rects, n))
-                    if (!all.Any(a => Math.Abs(a.X0 - r.X0) <= 2 && Math.Abs(a.Y0 - r.Y0) <= 2)) all.Add(r);
+                IEnumerable<PixelRect> found = ToRects(rects, n);
+                // Arabe / hebreu : MuPDF renvoie un rectangle par lettre ; on les regroupe pour n'avoir qu'un resultat par occurrence.
+                if (SearchText.HasRtl(variant))
+                    found = SearchText.MergeAdjacent(found.Select(r => (r.X0, r.Y0, r.X1, r.Y1)), 1 + (int)scale)
+                                      .Select(r => new PixelRect(r.X0, r.Y0, r.X1, r.Y1));
+                foreach (PixelRect r in found)
+                    if (!all.Any(a => Overlaps(a, r))) all.Add(r);
             }
-            if (!matchCase && !needle.All(c => c < 128)) all = all.OrderBy(r => r.Y0 / 4).ThenBy(r => r.X0).ToList();   // variantes fusionnees : ordre de lecture
+            if (variants.Count > 1) all = all.OrderBy(r => r.Y0 / 4).ThenBy(r => r.X0).ToList();   // variantes fusionnees : ordre de lecture
             return all;
         }
     }
 
-    /// <summary>
-    /// MuPDF ne replie la casse que pour l'ASCII : "привет" ne trouve pas "Привет", "école" ne trouve pas "École".
-    /// Pour un mot contenant des lettres non latines ou accentuées, on cherche donc aussi ses variantes de casse
-    /// (minuscules, majuscules, majuscule initiale de chaque mot) et on fusionne les résultats.
-    /// </summary>
-    internal static IEnumerable<string> SearchVariants(string needle, bool matchCase)
-    {
-        yield return needle;
-        if (matchCase || needle.All(c => c < 128)) yield break;
-        var seen = new HashSet<string> { needle };
-        string lower = needle.ToLowerInvariant(), upper = needle.ToUpperInvariant();
-        var title = new StringBuilder(lower.Length);
-        bool start = true;
-        foreach (char c in lower)
-        {
-            title.Append(start ? char.ToUpperInvariant(c) : c);
-            start = char.IsWhiteSpace(c) || c == '-' || c == '\'';
-        }
-        string first = lower.Length > 0 ? char.ToUpperInvariant(lower[0]) + lower.Substring(1) : lower;
-        foreach (string v in new[] { lower, upper, title.ToString(), first })
-            if (seen.Add(v)) yield return v;
-    }
+    /// <summary>Deux rectangles de resultat se recouvrent sur la meme ligne : c'est la meme occurrence trouvee par deux variantes.</summary>
+    private static bool Overlaps(PixelRect a, PixelRect b) =>
+        Math.Abs(a.Y0 - b.Y0) <= 3 && Math.Min(a.X1, b.X1) - Math.Max(a.X0, b.X0) > 0;
 
     /// <summary>Texte contenu dans un rectangle de la page (selection rectangulaire, Ctrl + glisser).</summary>
     public string GetRectText(int pageIndex, float scale, int rotation, double x0, double y0, double x1, double y1)
@@ -606,8 +592,15 @@ internal sealed partial class PdfDocument : IDisposable
             int len = MuPdfNative.GetRectText(_handle, pageIndex, scale, scale, rotation,
                 (float)x0, (float)y0, (float)x1, (float)y1, buffer, buffer.Length);
             if (len < 0) throw Fail();
+            if (len > buffer.Length - 1)         // texte plus long que le tampon : on recommence avec la taille exacte
+            {
+                buffer = new byte[len + 1];
+                len = MuPdfNative.GetRectText(_handle, pageIndex, scale, scale, rotation,
+                    (float)x0, (float)y0, (float)x1, (float)y1, buffer, buffer.Length);
+                if (len < 0) throw Fail();
+            }
             int end = Array.IndexOf(buffer, (byte)0);
-            return Encoding.UTF8.GetString(buffer, 0, end < 0 ? buffer.Length : end);
+            return SearchText.NormalizeCopied(Encoding.UTF8.GetString(buffer, 0, end < 0 ? buffer.Length : end));
         }
     }
 

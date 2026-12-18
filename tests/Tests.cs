@@ -550,6 +550,26 @@ static class T
         True("Auto : une langue gérée (français si celle de la machine ne l'est pas)", L.Code is "fr" or "en" or "es" or "de");
         L.Set("fr");
 
+        Console.WriteLine("\n20b. Recherche multilingue (variantes d'écriture)");
+        True("arabe : مرحبا -> formes de présentation (ce qu'extrait MuPDF)", SearchText.ArabicShape("مرحبا") == "\uFEE3\uFEAE\uFEA3\uFE92\uFE8E");
+        True("arabe : lam-alef en ligature", SearchText.ArabicShape("لا") == "\uFEFB" && SearchText.ArabicShape("بلا") == "\uFE91\uFEFC");
+        True("arabe : les mots ne se lient pas entre eux", SearchText.ArabicShape("با با") == "\uFE91\uFE8E \uFE91\uFE8E");
+        True("arabe : variantes = tel quel + liée + inversée", SearchText.Variants("مرحبا", false).Contains("\uFEE3\uFEAE\uFEA3\uFE92\uFE8E") && SearchText.Variants("مرحبا", false)[0] == "مرحبا");
+        True("cyrillique : majuscule initiale essayée", SearchText.Variants("привет", false).Contains("Привет") && SearchText.Variants("привет", false).Contains("ПРИВЕТ"));
+        True("cyrillique : casse respectée = pas de variante de casse", !SearchText.Variants("привет", true).Contains("Привет"));
+        True("accents : école -> École / ÉCOLE", SearchText.Variants("école", false).Contains("École") && SearchText.Variants("école", false).Contains("ÉCOLE"));
+        True("grec : sigma final", SearchText.Variants("ΣΊΣΥΦΟΣ", false).Contains("σίσυφος"));
+        True("turc : istanbul -> İstanbul", SearchText.Variants("istanbul", false, true).Contains("İstanbul") && SearchText.Variants("istanbul", false, true).Contains("İSTANBUL"));
+        True("turc : ISIK -> ışık", SearchText.Variants("ışık", false).Contains("IŞIK"));
+        True("ligature : final -> ﬁnal", SearchText.Variants("final", false).Contains("\uFB01nal"));
+        True("décomposé : é essayé aussi en e + accent", SearchText.Variants("café", true).Contains("cafe\u0301"));
+        True("texte ASCII : peu de variantes", SearchText.Variants("hello world", false).Count <= 3);
+        True("jamais plus de 10 variantes", SearchText.Variants("مرحبا بالعالم Привет École", false, true).Count <= 10);
+        var merged = SearchText.MergeAdjacent(new[] { (30, 10, 40, 30), (20, 10, 30, 30), (10, 10, 20, 30), (80, 10, 90, 30), (10, 50, 20, 70) });
+        True("arabe/hébreu : rectangles par lettre fusionnés par occurrence", merged.Count == 3 && merged.Contains((10, 10, 40, 30)) && merged.Contains((80, 10, 90, 30)));
+        True("copie : formes de présentation arabes -> lettres normales", SearchText.NormalizeCopied("\uFEE3\uFEAE\uFEA3\uFE92\uFE8E Hello ＡＢＣ ﬁ") == "مرحبا Hello ＡＢＣ ﬁ");
+        True("RTL : détection hébreu / arabe", SearchText.HasRtl("שלום") && SearchText.HasRtl("ﻣﺮﺣﺒﺎ") && !SearchText.HasRtl("Привет 你好"));
+
         Console.WriteLine("\n21. Fenêtre détachée : -pos et -size");
         var po = StartupOptions.Parse(new[] { "a.pdf", "-pos", "-120,340", "-size", "1360,860" });
         True("-pos accepte une valeur négative (écran à gauche)", po.WindowPos is { X: -120, Y: 340 } && po.Files.Count == 1);

@@ -1,6 +1,7 @@
 SCANDIUM - V3  (fonctions et logique de SumatraPDF 3.6.1, interface Fluent)
-=== VERSION 0.1.0.2 : MISES A JOUR ===
+=== VERSION 0.1.0.3 : MISES A JOUR ===
 
+  Nouveau en 0.1.0.3 : recherche et copie dans les PDF multilingues (plusieurs alphabets dans un même document) : arabe (formes liées, ligature lam-alef, un seul résultat par mot au lieu d une lettre), hébreu, majuscules/minuscules cyrilliques, grecques (sigma final), turques (İ/ı), accents décomposés, ligatures fi/fl ; le texte arabe copié redevient du texte normal.
   Nouveau en 0.1.0.2 : interface en 13 langues (pt, it, nl, ru, tr, ar de droite à gauche, zh, ja, ko ; 650 phrases traduites), recherche insensible à la casse pour les lettres accentuées, cyrilliques et grecques.
 - Nouveau paramètre (Paramètres > Ouverture des documents) « Ouvrir dans un nouvel onglet » : activé, un fichier s'ouvre dans un nouvel
   onglet (un fichier lancé depuis l'Explorateur rejoint la fenêtre déjà ouverte) ; désactivé, dans une nouvelle fenêtre. Plusieurs fichiers
