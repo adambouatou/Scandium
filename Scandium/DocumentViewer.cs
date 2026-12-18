@@ -429,14 +429,14 @@ internal sealed partial class DocumentViewer
     // ---- fond basse définition de chaque page affichée ----------------------------------------------
     private readonly Dictionary<int, (WriteableBitmap Bmp, int Rot, int Flags)> _under = new();
     private readonly Queue<int> _underOrder = new();
-    private const int UnderMaxPages = 24;           // ~160 000 pixels (0,6 Mo) par page : 15 Mo au plus
+    private const int UnderMaxPages = 24;           // ~250 000 pixels (1 Mo) par page : 24 Mo au plus
 
     private void EnsureUnder(DocumentTab tab, PageLayout layout, PageView v)
     {
         int rot = layout.Rotation, flags = ColorFlags;
         (float scale, double nW, double nH) = Native(layout, v.No);
         if (scale <= 0 || nW < 1 || nH < 1) return;
-        double f = Math.Max(1.0, Math.Sqrt(nW * nH / 160_000.0));
+        double f = Math.Max(1.0, Math.Sqrt(nW * nH / 250_000.0));
         int w = Math.Max(1, (int)Math.Ceiling(nW / f)), h = Math.Max(1, (int)Math.Ceiling(nH / f));
         // Le fond doit rester assez net : si la page est devenue bien plus grande qu'au premier rendu, on le refait.
         bool sharpEnough = v.Under.Source is WriteableBitmap cur && cur.PixelWidth * 1.4 >= w;
@@ -623,6 +623,7 @@ internal sealed partial class DocumentViewer
     {
         NativeDib? frame = null;
         bool done = false;
+        long requested = Perf.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         try
         {
             Func<bool> wanted = () => !v.Removed && !t.Removed && Volatile.Read(ref t.Version) == version;
@@ -644,6 +645,7 @@ internal sealed partial class DocumentViewer
             v.TileRefW = p.Pos.W; v.TileRefH = p.Pos.H;
             t.Done = true;
             done = true;
+            if (requested != 0) Perf.Log($"tuile page {v.No} affichee {Perf.Ms(requested, System.Diagnostics.Stopwatch.GetTimestamp())} ms apres la demande (rendu + copie)");
         }
         catch (ObjectDisposedException) { }
         catch (Exception ex)

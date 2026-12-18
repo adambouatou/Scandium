@@ -200,14 +200,24 @@ internal sealed partial class PdfDocument : IDisposable
     private Thread? _worker;
     private bool _stopWorker;
 
-    private System.Threading.Tasks.Task<T?> Enqueue<T>(Func<T> work, Func<bool>? wanted, bool background)
+    private System.Threading.Tasks.Task<T?> Enqueue<T>(Func<T> work, Func<bool>? wanted, bool background, string? tag = null)
     {
+        long queuedAt = Perf.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         var tcs = new System.Threading.Tasks.TaskCompletionSource<T?>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
         Action run = () =>
         {
             try
             {
                 if (wanted != null && !wanted()) { tcs.TrySetResult(default); return; }     // plus utile (page quittee) : on ne rend pas
+                if (queuedAt != 0)
+                {
+                    long started = System.Diagnostics.Stopwatch.GetTimestamp();
+                    T r = work();
+                    long ended = System.Diagnostics.Stopwatch.GetTimestamp();
+                    Perf.Log($"{tag ?? "travail"}{(background ? " (fond)" : "")} : attente {Perf.Ms(queuedAt, started)} ms, execution {Perf.Ms(started, ended)} ms");
+                    tcs.TrySetResult(r);
+                    return;
+                }
                 tcs.TrySetResult(work());
             }
             catch (Exception ex) { tcs.TrySetException(ex); }
@@ -246,10 +256,10 @@ internal sealed partial class PdfDocument : IDisposable
     /// <summary>Rend une zone de page dans la file. Renvoie null si la demande n'etait plus utile (wanted() faux au moment de son tour).</summary>
     public System.Threading.Tasks.Task<NativeDib?> RenderRegionAsync(int pageIndex, float scale, int rotation, int x0, int y0, int x1, int y1,
                                                                      int flags, Func<bool>? wanted, bool background = false)
-        => Enqueue(() => RenderRegion(pageIndex, scale, rotation, x0, y0, x1, y1, flags), wanted, background);
+        => Enqueue(() => RenderRegion(pageIndex, scale, rotation, x0, y0, x1, y1, flags), wanted, background, $"rendu page {pageIndex + 1} {x1 - x0}x{y1 - y0}");
 
     /// <summary>Travail de fond quelconque (liens, recherche...) : passe apres tous les rendus de pages visibles.</summary>
-    public System.Threading.Tasks.Task<T?> RunBackground<T>(Func<T> work) => Enqueue(work, null, true);
+    public System.Threading.Tasks.Task<T?> RunBackground<T>(Func<T> work) => Enqueue(work, null, true, "travail de fond");
 
     private PdfDocument(IntPtr handle, int pageCount, string filePath)
     {
