@@ -911,8 +911,8 @@ internal sealed partial class DocumentViewer
         // et recreer des dizaines de rectangles XAML a chaque fois occupait le fil d'interface (a-coups, pages en retard).
         PageInfo p = layout.Page(v.No);
         (_, double nW, double nH) = Native(layout, v.No);
-        int current = tab.CurrentHit is { } cur && cur.Page == v.No ? cur.Index : -1;
-        var sig = (v.Hits, v.Links, current, tab.ShowLinks, p.Pos.W, p.Pos.H, nW, nH);
+        int currentIdx = tab.CurrentHit is { } cur && cur.Page == v.No ? cur.Index : -1;
+        var sig = (v.Hits, v.Links, currentIdx, tab.ShowLinks, p.Pos.W, p.Pos.H, nW, nH);
         if (v.SelectionStart > 0 && sig.Equals(v.DrawnSig) && v.Overlay.Children.Count >= v.SelectionStart) return;
         v.DrawnSig = sig;
         v.Overlay.Children.Clear();
