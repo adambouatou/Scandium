@@ -116,7 +116,8 @@ internal static class L
                 case 0x11: return "ja";
                 case 0x12: return "ko";
                 case 0x04: return "zh";
-                default: return "fr";
+                case 0x0C: return "fr";
+                default: return "en";                           // langue non geree (polonais, hindi, hebreu...) : anglais, plus comprehensible que le francais
             }
         }
         catch (Exception) { return "fr"; }

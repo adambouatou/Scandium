@@ -102,6 +102,7 @@ internal sealed class AppData
         catch (Exception)
         {
             data = new AppData();       // fichier illisible : on repart de zero (jamais d'exception)
+            try { File.Copy(file, file + ".corrupt", overwrite: true); } catch (Exception) { }   // mais on garde l'ancien fichier : le prochain enregistrement l'ecraserait
         }
         data.FilePath = file;
         data.LoadedUtc = DateTime.UtcNow;
