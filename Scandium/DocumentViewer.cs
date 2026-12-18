@@ -694,8 +694,12 @@ internal sealed partial class DocumentViewer
     // ---- selection ---------------------------------------------------------------
     private static readonly Color Accent = Color.FromArgb(0xFF, 0x00, 0x78, 0xD4);
 
-    /// <summary>Extremites (en fractions) de la selection de texte pour une page donnee, ou null.</summary>
-    private static (double ax, double ay, double bx, double by, SelectGranularity g)? SelectionOnPage(TextSelection s, int page)
+    /// <summary>
+    /// Extremites (en fractions de la page affichee) de la selection de texte pour une page donnee, ou null.
+    /// Sur une page intermediaire, ou sur la partie "jusqu'a la fin" d'une page, les extremites sont le DEBUT et la FIN de la page
+    /// dans l'ordre de lecture du document : avec une rotation de 90, 180 ou 270 degres ce ne sont plus les coins (0,0) et (1,1) de l'ecran.
+    /// </summary>
+    internal static (double ax, double ay, double bx, double by, SelectGranularity g)? SelectionOnPage(TextSelection s, int page, int rotation, PdfDocument doc, int lockTimeoutMs = -1)
     {
         int lo = Math.Min(s.PageA, s.PageB), hi = Math.Max(s.PageA, s.PageB);
         if (page < lo || page > hi) return null;
@@ -704,9 +708,11 @@ internal sealed partial class DocumentViewer
         bool aIsFirst = s.PageA < s.PageB;
         (double fx, double fy) first = aIsFirst ? (s.Ax, s.Ay) : (s.Bx, s.By);
         (double fx, double fy) last = aIsFirst ? (s.Bx, s.By) : (s.Ax, s.Ay);
-        if (page == lo) return (first.fx, first.fy, 1, 1, s.Granularity);
-        if (page == hi) return (0, 0, last.fx, last.fy, s.Granularity);
-        return (0, 0, 1, 1, SelectGranularity.Char);
+        // Debut / fin du TEXTE de la page (pas ses coins) : voir PdfDocument.PageTextExtent.
+        var (sx, sy, ex, ey) = SelectionMath.ExtentToView(rotation, doc.PageTextExtent(page - 1, lockTimeoutMs));
+        if (page == lo) return (first.fx, first.fy, ex, ey, s.Granularity);
+        if (page == hi) return (sx, sy, last.fx, last.fy, s.Granularity);
+        return (sx, sy, ex, ey, SelectGranularity.Char);
     }
 
     private void DrawSelection(DocumentTab tab, PageLayout layout, PageView v)
@@ -720,7 +726,7 @@ internal sealed partial class DocumentViewer
         if (nW < 1 || nH < 1) return;
         double kx = p.Pos.W / nW, ky = p.Pos.H / nH;
 
-        if (tab.TextSel is { } s && SelectionOnPage(s, v.No) is { } sel)
+        if (tab.TextSel is { } s && SelectionOnPage(s, v.No, layout.Rotation, tab.Doc, 20) is { } sel)
         {
             IReadOnlyList<PixelRect>? rects = tab.Doc.GetSelectionRects(v.No - 1, scale, layout.Rotation,
                 sel.ax * nW, sel.ay * nH, sel.bx * nW, sel.by * nH, sel.g);
@@ -1138,7 +1144,10 @@ internal sealed partial class DocumentViewer
         // Page courante seulement (en continu : toutes les pages, comme SumatraPDF).
         int first = layout.Continuous ? 1 : layout.StartPage;
         int last = layout.Continuous ? layout.PageCount : Math.Min(layout.PageCount, layout.StartPage + layout.Columns - 1);
-        tab.TextSel = new TextSelection(first, 0, 0, last, 1, 1, SelectGranularity.Char);
+        // Debut du texte de la premiere page, fin du texte de la derniere (pas les coins : voir PdfDocument.PageTextExtent).
+        var fe = SelectionMath.ExtentToView(layout.Rotation, tab.Doc.PageTextExtent(first - 1));
+        var le = SelectionMath.ExtentToView(layout.Rotation, tab.Doc.PageTextExtent(last - 1));
+        tab.TextSel = new TextSelection(first, fe.sx, fe.sy, last, le.ex, le.ey, SelectGranularity.Char);
         RedrawSelection();
     }
 
@@ -1166,7 +1175,7 @@ internal sealed partial class DocumentViewer
             var parts = new List<string>();
             for (int n = lo; n <= hi; n++)
             {
-                if (SelectionOnPage(s, n) is not { } sel) continue;
+                if (SelectionOnPage(s, n, layout.Rotation, tab.Doc) is not { } sel) continue;
                 (float scale, double nW, double nH) = Native(layout, n);
                 string t = tab.Doc.GetSelectionText(n - 1, scale, layout.Rotation, sel.ax * nW, sel.ay * nH, sel.bx * nW, sel.by * nH, sel.g);
                 if (t.Length > 0) parts.Add(t.TrimEnd('\r', '\n'));

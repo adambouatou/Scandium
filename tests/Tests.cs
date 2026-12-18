@@ -570,6 +570,24 @@ static class T
         True("copie : formes de présentation arabes -> lettres normales", SearchText.NormalizeCopied("\uFEE3\uFEAE\uFEA3\uFE92\uFE8E Hello ＡＢＣ ﬁ") == "مرحبا Hello ＡＢＣ ﬁ");
         True("RTL : détection hébreu / arabe", SearchText.HasRtl("שלום") && SearchText.HasRtl("ﻣﺮﺣﺒﺎ") && !SearchText.HasRtl("Привет 你好"));
 
+        Console.WriteLine("\n20c. Sélection sur plusieurs pages avec rotation");
+        {
+            // point de la page non tournee (u, v) -> position sur la page tournee (convention MuPDF : rotation horaire)
+            static (double, double) View(double u, double v, int q) => q switch { 90 => (1 - v, u), 180 => (1 - u, 1 - v), 270 => (v, 1 - u), _ => (u, v) };
+            bool ok = true;
+            foreach (int rot in new[] { 0, 90, 180, 270, -90, 360 })
+            {
+                var (sx, sy, ex, ey) = SelectionMath.PageStartEnd(rot);
+                int rr = ((rot % 360) + 360) % 360;
+                var s0 = View(0, 0, rr); var e0 = View(1, 1, rr);
+                if (Math.Abs(s0.Item1 - sx) > 1e-9 || Math.Abs(s0.Item2 - sy) > 1e-9 || Math.Abs(e0.Item1 - ex) > 1e-9 || Math.Abs(e0.Item2 - ey) > 1e-9) ok = false;
+            }
+            var ev = SelectionMath.ExtentToView(90, (0.1, 0.2, 0.9, 0.8));
+            True("début/fin du texte : conversion avec rotation 90°", Math.Abs(ev.sx - 0.8) < 1e-9 && Math.Abs(ev.sy - 0.1) < 1e-9 && Math.Abs(ev.ex - 0.2) < 1e-9 && Math.Abs(ev.ey - 0.9) < 1e-9);
+            True("début/fin du texte : rotation 0 = inchangé", SelectionMath.ExtentToView(0, (0.1, 0.2, 0.9, 0.8)) == (0.1, 0.2, 0.9, 0.8));
+            True("début/fin de page = coins haut-gauche / bas-droite de la page non tournée, quelle que soit la rotation", ok);
+        }
+
         Console.WriteLine("\n21. Fenêtre détachée : -pos et -size");
         var po = StartupOptions.Parse(new[] { "a.pdf", "-pos", "-120,340", "-size", "1360,860" });
         True("-pos accepte une valeur négative (écran à gauche)", po.WindowPos is { X: -120, Y: 340 } && po.Files.Count == 1);

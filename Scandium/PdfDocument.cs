@@ -560,6 +560,7 @@ internal sealed partial class PdfDocument : IDisposable
             ThrowIfDisposed();
             var all = new List<PixelRect>();
             var variants = SearchText.Variants(needle, matchCase, L.Code == "tr");
+            int contributing = 0;                       // variantes qui ont apporte au moins un resultat nouveau
             foreach (string variant in variants)
             {
                 var rects = new int[MaxHitsPerPage * 4];
@@ -570,12 +571,32 @@ internal sealed partial class PdfDocument : IDisposable
                 if (SearchText.HasRtl(variant))
                     found = SearchText.MergeAdjacent(found.Select(r => (r.X0, r.Y0, r.X1, r.Y1)), 1 + (int)scale)
                                       .Select(r => new PixelRect(r.X0, r.Y0, r.X1, r.Y1));
+                bool added = false;
                 foreach (PixelRect r in found)
-                    if (!all.Any(a => Overlaps(a, r))) all.Add(r);
+                    if (!all.Any(a => Overlaps(a, r))) { all.Add(r); added = true; }
+                if (added) contributing++;
             }
-            if (variants.Count > 1) all = all.OrderBy(r => r.Y0 / 4).ThenBy(r => r.X0).ToList();   // variantes fusionnees : ordre de lecture
+            // Une seule variante a trouve quelque chose : on garde l'ordre de lecture du moteur (colonnes comprises).
+            // Plusieurs : on les remet dans l'ordre ligne par ligne, de gauche a droite.
+            if (contributing > 1) all = SortReadingOrder(all);
             return all;
         }
+    }
+
+    private static List<PixelRect> SortReadingOrder(List<PixelRect> rects)
+    {
+        var byY = rects.OrderBy(r => r.Y0).ToList();
+        var result = new List<PixelRect>(rects.Count);
+        var line = new List<PixelRect>();
+        int lineY = int.MinValue;
+        foreach (PixelRect r in byY)
+        {
+            if (line.Count > 0 && r.Y0 - lineY > 3) { result.AddRange(line.OrderBy(x => x.X0)); line.Clear(); }
+            if (line.Count == 0) lineY = r.Y0;
+            line.Add(r);
+        }
+        result.AddRange(line.OrderBy(x => x.X0));
+        return result;
     }
 
     /// <summary>Deux rectangles de resultat se recouvrent sur la meme ligne : c'est la meme occurrence trouvee par deux variantes.</summary>
@@ -603,6 +624,69 @@ internal sealed partial class PdfDocument : IDisposable
             return SearchText.NormalizeCopied(Encoding.UTF8.GetString(buffer, 0, end < 0 ? buffer.Length : end));
         }
     }
+
+    // ---------------------------------------------------------------------
+    //  Debut et fin du texte d'une page (pour "tout selectionner" et les selections sur plusieurs pages)
+    // ---------------------------------------------------------------------
+    private readonly Dictionary<int, (double Sx, double Sy, double Ex, double Ey)> _textExtent = new();
+    private readonly byte[] _probeBuf = new byte[1];
+
+    /// <summary>
+    /// Points de depart et d'arrivee (fractions de la page non tournee) qui selectionnent TOUT le texte de la page.
+    /// MuPDF choisit mal l'extremite quand le point est hors des lignes : au-dessus de la premiere ligne, avec deux colonnes,
+    /// il demarre dans la derniere colonne ; avec des colonnes de hauteurs differentes la selection "coin a coin" peut meme etre vide.
+    /// On verifie donc que la selection coin a coin contient tout le texte de la page ; sinon on cherche, en balayant la page,
+    /// le point de depart et le point d'arrivee qui donnent le texte le plus long. Resultat memorise par page.
+    /// </summary>
+    public (double Sx, double Sy, double Ex, double Ey) PageTextExtent(int pageIndex, int lockTimeoutMs = -1)
+    {
+        // Resultat deja connu : pas besoin du verrou du moteur (le dessin de la selection ne doit jamais attendre un rendu).
+        lock (_textExtent) { if (_textExtent.TryGetValue(pageIndex, out var known)) return known; }
+        if (!Monitor.TryEnter(_sync, lockTimeoutMs)) return (0, 0, 1, 1);          // moteur occupe : coins de la page, on recalculera
+        try
+        {
+            ThrowIfDisposed();
+            if (_textExtent.TryGetValue(pageIndex, out var cached)) return cached;
+            (double, double, double, double) result = (0, 0, 1, 1);
+            try
+            {
+                (float w, float h) = GetPageSize(pageIndex);
+                static int NonSpace(string t) { int n = 0; foreach (char c in t) if (!char.IsWhiteSpace(c)) n++; return n; }
+                int target = NonSpace(GetRectText(pageIndex, 1f, 0, 0, 0, w, h));
+                int corner = NonSpace(GetSelectionText(pageIndex, 1f, 0, -1, -1, w + 1, h + 1, SelectGranularity.Char));
+                if (target > 0 && corner < target)
+                {
+                    const float Step = 3f;
+                    int count = (int)(h / Step) + 2;
+                    int bestLen = -1; (float x, float y) a = (0, 0);
+                    foreach (float x in new[] { 0f, w })
+                        for (int i = 0; i < count; i++)
+                        {
+                            float y = Math.Min(h, i * Step);
+                            int len = ProbeLength(pageIndex, x, y, 2 * w, 2 * h);
+                            if (len > bestLen) { bestLen = len; a = (x, y); }
+                        }
+                    int bestEnd = -1; (float x, float y) b = (w, h);
+                    foreach (float x in new[] { w, 0f })
+                        for (int i = 0; i < count; i++)
+                        {
+                            float y = Math.Min(h, (count - 1 - i) * Step);
+                            int len = ProbeLength(pageIndex, a.x, a.y, x, y);
+                            if (len > bestEnd) { bestEnd = len; b = (x, y); }
+                        }
+                    if (bestEnd > 0) result = (a.x / w, a.y / h, b.x / w, b.y / h);
+                }
+            }
+            catch (InvalidOperationException) { /* page sans texte exploitable : coins de la page */ }
+            lock (_textExtent) _textExtent[pageIndex] = result;
+            return result;
+        }
+        finally { Monitor.Exit(_sync); }
+    }
+
+    /// <summary>Longueur (en octets) du texte entre deux points d'une page a l'echelle 1 : un tampon d'un octet suffit, le moteur renvoie la longueur complete.</summary>
+    private int ProbeLength(int pageIndex, float ax, float ay, float bx, float by) =>
+        MuPdfNative.GetSelectionText(_handle, pageIndex, 1f, 1f, 0, ax, ay, bx, by, (int)SelectGranularity.Char, _probeBuf, _probeBuf.Length);
 
     /// <summary>Nombre maximum de resultats retournes pour une page.</summary>
     public const int MaxHitsPerPage = 256;

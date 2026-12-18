@@ -296,7 +296,7 @@ internal sealed partial class DocumentViewer
         int created = 0, lastPage = 0, lastIdx = -1;
         for (int pg = lo; pg <= hi; pg++)
         {
-            if (SelectionOnPage(s, pg) is not { } sel) continue;
+            if (SelectionOnPage(s, pg, layout.Rotation, tab.Doc) is not { } sel) continue;
             (float scale, double nW, double nH) = Native(layout, pg);
             int idx = tab.Doc.CreateMarkupAnnotation(pg - 1, type, scale, layout.Rotation,
                 sel.ax * nW, sel.ay * nH, sel.bx * nW, sel.by * nH, sel.g, AuthorName);
