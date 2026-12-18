@@ -43,6 +43,7 @@ internal sealed partial class DocumentViewer
     private readonly DispatcherQueue _dispatcher;
     private readonly Dictionary<int, PageView> _views = new();
     private readonly DispatcherQueueTimer _autoScrollTimer;
+    private readonly DispatcherQueueTimer _idleTimer;       // 3 s sans affichage : on rend a Windows la memoire des reserves
 
     private DocumentTab? _tab;
     private bool _refreshQueued;
@@ -98,6 +99,10 @@ internal sealed partial class DocumentViewer
         _autoScrollTimer.Interval = TimeSpan.FromMilliseconds(30);
         _autoScrollTimer.IsRepeating = true;
         _autoScrollTimer.Tick += (_, _) => AutoScrollTick();
+        _idleTimer = dispatcher.CreateTimer();
+        _idleTimer.Interval = TimeSpan.FromSeconds(3);
+        _idleTimer.IsRepeating = false;
+        _idleTimer.Tick += (_, _) => ReleaseIdleMemory();
     }
 
     // =========================================================================
@@ -329,8 +334,18 @@ internal sealed partial class DocumentViewer
         catch (Exception ex) { CrashLog.Write(L.T("Erreur d'affichage des pages (ignorée)"), ex); }
     }
 
+    /// <summary>Plus rien ne bouge : les bitmaps de tuiles gardes pour reutilisation sont liberes (ils pesaient plusieurs dizaines de Mo pour rien).</summary>
+    private void ReleaseIdleMemory()
+    {
+        _tilePool.Clear();
+        _tilePoolCount = 0;
+        MemoryTrimmer.Trim();
+    }
+
     private void RefreshPagesCore()
     {
+        _idleTimer.Stop();
+        _idleTimer.Start();
         DocumentTab? tab = _tab;
         PageLayout? layout = tab?.Layout;
         if (tab == null || layout == null) return;
@@ -460,8 +475,9 @@ internal sealed partial class DocumentViewer
     // =========================================================================
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     // SumatraPDF : maxTileSize = taille de l'écran principal (en pixels), bornée pour rester raisonnable.
-    private static readonly int TileW = Math.Clamp(GetSystemMetrics(0 /* SM_CXSCREEN */), 640, 4096);
-    private static readonly int TileH = Math.Clamp(GetSystemMetrics(1 /* SM_CYSCREEN */), 480, 4096);
+    // Plafonnees (2048 x 1152 = 9 Mo par tuile) : sur un ecran 4K une tuile de la taille de l'ecran pesait 33 Mo, et il en faut plusieurs a la fois.
+    private static readonly int TileW = Math.Clamp(GetSystemMetrics(0 /* SM_CXSCREEN */), 640, 2048);
+    private static readonly int TileH = Math.Clamp(GetSystemMetrics(1 /* SM_CYSCREEN */), 480, 1152);
     private readonly Dictionary<(int W, int H), Stack<WriteableBitmap>> _tilePool = new();
     private int _tilePoolCount;
 
@@ -480,10 +496,10 @@ internal sealed partial class DocumentViewer
         t.Bmp = null;
     }
 
-    /// <summary>Remet un bitmap de tuile dans la reserve (8 au plus) : le reutiliser evite d'allouer / liberer des millions d'octets a chaque tuile (memoire qui monte et descend).</summary>
+    /// <summary>Remet un bitmap de tuile dans la reserve (3 au plus, videe apres 3 s d'inactivite) : le reutiliser evite d'allouer / liberer des millions d'octets a chaque tuile (memoire qui monte et descend).</summary>
     private void RecycleBitmap(WriteableBitmap? bmp)
     {
-        if (bmp == null || _tilePoolCount >= 8) return;
+        if (bmp == null || _tilePoolCount >= 3) return;
         var key = (bmp.PixelWidth, bmp.PixelHeight);
         if (!_tilePool.TryGetValue(key, out Stack<WriteableBitmap>? st)) _tilePool[key] = st = new Stack<WriteableBitmap>();
         st.Push(bmp);
