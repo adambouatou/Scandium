@@ -292,7 +292,7 @@ internal sealed partial class DocumentViewer
         public int SelectionStart;      // indice du premier element de selection dans Overlay
     }
 
-    private void ClearCache() { _under.Clear(); _underOrder.Clear(); }
+    private void ClearCache() { _under.Clear(); _underOrder.Clear(); ClearPrefetch(); }
 
     private PageView GetView(int no)
     {
@@ -336,7 +336,7 @@ internal sealed partial class DocumentViewer
         if (tab == null || layout == null) return;
 
         var view = new RectD(layout.ViewX, layout.ViewY, layout.Viewport.W, layout.Viewport.H);
-        var keep = new RectD(view.X - view.W * 0.5, view.Y - view.H * 0.3, view.W * 2, view.H * 1.6);     // seulement les pages visibles et leurs voisines immédiates
+        var keep = new RectD(view.X - view.W * 0.5, view.Y - view.H * 0.6, view.W * 2, view.H * 2.4);     // seulement les pages visibles et leurs voisines immédiates
 
         var wanted = new HashSet<int>();
         for (int n = 1; n <= layout.PageCount; n++)
@@ -368,6 +368,7 @@ internal sealed partial class DocumentViewer
             DrawSelection(tab, layout, v);
         }
         FreeNotVisible(layout, view);
+        PrefetchNeighbors(tab, layout, view);
     }
 
     /// <summary>
@@ -405,14 +406,14 @@ internal sealed partial class DocumentViewer
     // ---- fond basse définition de chaque page affichée ----------------------------------------------
     private readonly Dictionary<int, (WriteableBitmap Bmp, int Rot, int Flags)> _under = new();
     private readonly Queue<int> _underOrder = new();
-    private const int UnderMaxPages = 30;           // ~250 000 pixels (1 Mo) par page : 30 Mo au plus
+    private const int UnderMaxPages = 24;           // ~160 000 pixels (0,6 Mo) par page : 15 Mo au plus
 
     private void EnsureUnder(DocumentTab tab, PageLayout layout, PageView v)
     {
         int rot = layout.Rotation, flags = ColorFlags;
         (float scale, double nW, double nH) = Native(layout, v.No);
         if (scale <= 0 || nW < 1 || nH < 1) return;
-        double f = Math.Max(1.0, Math.Sqrt(nW * nH / 250_000.0));
+        double f = Math.Max(1.0, Math.Sqrt(nW * nH / 160_000.0));
         int w = Math.Max(1, (int)Math.Ceiling(nW / f)), h = Math.Max(1, (int)Math.Ceiling(nH / f));
         // Le fond doit rester assez net : si la page est devenue bien plus grande qu'au premier rendu, on le refait.
         bool sharpEnough = v.Under.Source is WriteableBitmap cur && cur.PixelWidth * 1.4 >= w;
@@ -475,14 +476,18 @@ internal sealed partial class DocumentViewer
         t.Removed = true;
         t.Version++;
         t.Img.Source = null;
-        if (t.Bmp != null && _tilePoolCount < 12)
-        {
-            var key = (t.Bmp.PixelWidth, t.Bmp.PixelHeight);
-            if (!_tilePool.TryGetValue(key, out Stack<WriteableBitmap>? st)) _tilePool[key] = st = new Stack<WriteableBitmap>();
-            st.Push(t.Bmp);
-            _tilePoolCount++;
-        }
+        RecycleBitmap(t.Bmp);
         t.Bmp = null;
+    }
+
+    /// <summary>Remet un bitmap de tuile dans la reserve (8 au plus) : le reutiliser evite d'allouer / liberer des millions d'octets a chaque tuile (memoire qui monte et descend).</summary>
+    private void RecycleBitmap(WriteableBitmap? bmp)
+    {
+        if (bmp == null || _tilePoolCount >= 8) return;
+        var key = (bmp.PixelWidth, bmp.PixelHeight);
+        if (!_tilePool.TryGetValue(key, out Stack<WriteableBitmap>? st)) _tilePool[key] = st = new Stack<WriteableBitmap>();
+        st.Push(bmp);
+        _tilePoolCount++;
     }
 
     private static void ClearStale(PageView v)
@@ -537,7 +542,7 @@ internal sealed partial class DocumentViewer
         }
 
         // Zone voulue en pixels natifs : la fenêtre + une marge (tuiles préparées avant d'arriver à l'écran).
-        RectD want = new(view.X - view.W * 0.25, view.Y - view.H * 0.5, view.W * 1.5, view.H * 2.0);
+        RectD want = new(view.X - view.W * 0.25, view.Y - view.H * 0.6, view.W * 1.5, view.H * 2.2);      // une demi a une page et demie d'avance : defilement sans page blanche
         RectD r = p.Pos.Intersect(want);
         int tx0 = 0, ty0 = 0, tx1 = -1, ty1 = -1;
         if (!r.IsEmpty)
@@ -578,6 +583,7 @@ internal sealed partial class DocumentViewer
             if (x1 <= x0 || y1 <= y0) continue;
             if (!v.Tiles.TryGetValue((c.X, c.Y), out Tile? t))
             {
+                if (TryAdoptPrefetched(v, p, c.X, c.Y, x0, y0, x1, y1, scale, rot, flags, nW, nH)) continue;      // deja rendue en avance : affichee tout de suite
                 t = new Tile();
                 v.Tiles[(c.X, c.Y)] = t;
                 v.ImgHost.Children.Add(t.Img);
@@ -626,6 +632,143 @@ internal sealed partial class DocumentViewer
             t.Busy = false;
             if (_tab == tab && done) RequestRefresh();
         }
+    }
+
+    // =========================================================================
+    //  PAGES VOISINES RENDUES D'AVANCE (modes une page / deux pages / livre)
+    //  En defilement continu les pages voisines font deja partie de la zone rendue. Quand on tourne les pages, la suivante (et la precedente)
+    //  est rendue des que la page courante est nette, a basse priorite, et gardee sous forme de tuiles : au changement de page elle s'affiche
+    //  sans attente. Reserve limitee (quelques millions de pixels) : la memoire ne grandit pas avec la taille du document.
+    // =========================================================================
+    private sealed class PrefetchEntry
+    {
+        public float Scale; public int Rot, Flags;
+        public readonly Dictionary<(int X, int Y), WriteableBitmap> Tiles = new();
+        public readonly HashSet<(int X, int Y)> Pending = new();
+        public volatile bool Dead;
+    }
+
+    private readonly Dictionary<int, PrefetchEntry> _prefetch = new();
+
+    private void ClearPrefetch()
+    {
+        foreach (PrefetchEntry e in _prefetch.Values) DropPrefetch(e);
+        _prefetch.Clear();
+    }
+
+    private void DropPrefetch(PrefetchEntry e)
+    {
+        e.Dead = true;
+        foreach (WriteableBitmap b in e.Tiles.Values) RecycleBitmap(b);
+        e.Tiles.Clear();
+    }
+
+    private void PrefetchNeighbors(DocumentTab tab, PageLayout layout, RectD view)
+    {
+        try
+        {
+            if (layout.Continuous || Presentation) { if (_prefetch.Count > 0) ClearPrefetch(); return; }
+            int first = 0, last = 0;
+            for (int n = 1; n <= layout.PageCount; n++)
+                if (layout.Page(n).Shown) { if (first == 0) first = n; last = n; }
+            if (first == 0) return;
+
+            int cols = Math.Max(1, layout.Columns);
+            // pages voulues : la ou la suivante, puis la precedente (celle d'avant les pages affichees)
+            var targets = new List<(int Page, bool Top)>();
+            for (int i = 1; i <= cols && last + i <= layout.PageCount; i++) targets.Add((last + i, true));
+            for (int i = 1; i <= cols && first - i >= 1; i++) targets.Add((first - i, false));
+            if (targets.Count > 3) targets.RemoveRange(3, targets.Count - 3);
+
+            int rot = layout.Rotation, flags = ColorFlags;
+            double dpi = Dpi;
+            double viewPxW = view.W * dpi, viewPxH = view.H * dpi;
+            double budget = Math.Max(6_000_000.0, viewPxW * viewPxH * 1.2);       // pixels : ~24 Mo au plus (une seule page en 4K)
+            var keepPages = new HashSet<int>();
+
+            foreach ((int page, bool top) in targets)
+            {
+                (float scale, double nW, double nH) = Native(layout, page);
+                if (scale <= 0 || nW < 1 || nH < 1) continue;
+
+                // tuiles de la zone qui sera visible : le haut de la page (suivante) ou son bas (precedente)
+                int tcols = (int)Math.Ceiling(nW / TileW), trows = (int)Math.Ceiling(nH / TileH);
+                int needCols = Math.Min(tcols, (int)Math.Ceiling(Math.Min(nW, viewPxW) / TileW));
+                int needRows = Math.Min(trows, (int)Math.Ceiling(Math.Min(nH, viewPxH) / TileH));
+                double cost = (double)needCols * TileW * needRows * TileH;
+                if (cost > budget) continue;
+                budget -= cost;
+                keepPages.Add(page);
+
+                if (!_prefetch.TryGetValue(page, out PrefetchEntry? e) || Math.Abs(e.Scale - scale) > 1e-6 || e.Rot != rot || e.Flags != flags)
+                {
+                    if (e != null) DropPrefetch(e);
+                    e = new PrefetchEntry { Scale = scale, Rot = rot, Flags = flags };
+                    _prefetch[page] = e;
+                }
+                int ty0 = top ? 0 : trows - needRows;
+                for (int ty = ty0; ty < ty0 + needRows; ty++)
+                    for (int tx = 0; tx < needCols; tx++)
+                    {
+                        if (e.Tiles.ContainsKey((tx, ty)) || !e.Pending.Add((tx, ty))) continue;
+                        int x0 = tx * TileW, y0 = ty * TileH;
+                        int x1 = (int)Math.Min(nW, x0 + TileW), y1 = (int)Math.Min(nH, y0 + TileH);
+                        if (x1 <= x0 || y1 <= y0) { e.Pending.Remove((tx, ty)); continue; }
+                        _ = PrefetchTileAsync(tab, e, page, tx, ty, x0, y0, x1, y1);
+                    }
+            }
+
+            // pages qui ne sont plus voisines (ou trop grosses pour la reserve) : liberees
+            foreach (int n in _prefetch.Keys.Where(n => !keepPages.Contains(n)).ToList())
+            {
+                DropPrefetch(_prefetch[n]);
+                _prefetch.Remove(n);
+            }
+        }
+        catch (Exception ex) { CrashLog.Write(L.T("Erreur de prechargement (ignoree)"), ex); }
+    }
+
+    private async Task PrefetchTileAsync(DocumentTab tab, PrefetchEntry e, int page, int tx, int ty, int x0, int y0, int x1, int y1)
+    {
+        NativeDib? frame = null;
+        try
+        {
+            frame = await tab.Doc.RenderRegionAsync(page - 1, e.Scale, e.Rot, x0, y0, x1, y1, e.Flags, () => !e.Dead, background: true);
+            if (frame == null || e.Dead || _tab != tab) return;
+            WriteableBitmap? bmp = TakeTileBitmap(frame.Width, frame.Height);
+            CopyToBitmap(frame, ref bmp);
+            if (bmp != null) e.Tiles[(tx, ty)] = bmp;
+        }
+        catch (ObjectDisposedException) { }
+        catch (Exception) { /* un prechargement rate ne gene personne : la tuile sera rendue normalement */ }
+        finally
+        {
+            frame?.Dispose();
+            e.Pending.Remove((tx, ty));
+        }
+    }
+
+    /// <summary>La tuile a deja ete rendue en avance (memes parametres) : on la place telle quelle, sans nouveau rendu.</summary>
+    private bool TryAdoptPrefetched(PageView v, PageInfo p, int tx, int ty, int x0, int y0, int x1, int y1,
+                                    float scale, int rot, int flags, double nW, double nH)
+    {
+        if (!_prefetch.TryGetValue(v.No, out PrefetchEntry? e) || e.Dead) return false;
+        if (Math.Abs(e.Scale - scale) > 1e-6 || e.Rot != rot || e.Flags != flags) return false;
+        if (!e.Tiles.Remove((tx, ty), out WriteableBitmap? bmp)) return false;
+        if (bmp.PixelWidth != x1 - x0 || bmp.PixelHeight != y1 - y0) { RecycleBitmap(bmp); return false; }
+
+        double kx = p.Pos.W / nW, ky = p.Pos.H / nH;
+        var t = new Tile { Bmp = bmp, Done = true };
+        t.Img.Source = bmp;
+        Canvas.SetLeft(t.Img, x0 * kx);
+        Canvas.SetTop(t.Img, y0 * ky);
+        t.Img.Width = (x1 - x0) * kx;
+        t.Img.Height = (y1 - y0) * ky;
+        v.Tiles[(tx, ty)] = t;
+        v.ImgHost.Children.Add(t.Img);
+        v.TileRefW = p.Pos.W; v.TileRefH = p.Pos.H;
+        if (e.Tiles.Count == 0 && e.Pending.Count == 0) { _prefetch.Remove(v.No); e.Dead = true; }
+        return true;
     }
 
     private void RequestRefresh()
