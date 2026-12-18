@@ -610,7 +610,9 @@ public sealed partial class MainWindow : Window
         if (select) Tabs.SelectedItem = item;
         if (homeTab != null) Tabs.TabItems.Remove(homeTab);
         WatchFile(tab);
-        _ = ThumbnailStore.CreateAsync(tab.Doc, path);     // vignette de la page d'accueil
+        // Vignette de la page d'accueil : jamais pour un document protege par mot de passe (sa premiere page serait ecrite en clair sur le disque).
+        if (password == null) _ = ThumbnailStore.CreateAsync(tab.Doc, path);
+        else ThumbnailStore.Delete(path);
         return tab;
     }
 

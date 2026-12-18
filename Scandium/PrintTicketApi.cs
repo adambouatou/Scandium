@@ -262,28 +262,29 @@ internal static class PrintTicketApi
         return true;
     }
 
+    // Libelles en francais (cles de traduction) : la traduction se fait a chaque affichage, donc suit un changement de langue.
     private static readonly Dictionary<string, string> French = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["JobStapleAllDocuments"] = L.T("Agrafage"), ["JobHolePunch"] = L.T("Perforation"), ["JobHolePunchAllDocuments"] = L.T("Perforation"),
-        ["JobOutputBin"] = L.T("Bac de sortie"), ["PageOutputBin"] = L.T("Bac de sortie"), ["JobFoldAllDocuments"] = L.T("Pliage"),
-        ["PageOutputQuality"] = L.T("Qualité de sortie"), ["PageResolution"] = L.T("Résolution"), ["PageMediaType"] = L.T("Type de papier"),
-        ["PageInputBin"] = L.T("Bac d'entrée"), ["JobInputBin"] = L.T("Bac d'entrée"), ["PageBorderless"] = L.T("Impression sans bordure"),
-        ["PageOutputColor"] = L.T("Couleur"), ["PageOrientation"] = L.T("Orientation"), ["PageMediaSize"] = L.T("Format du papier"),
-        ["JobDuplexAllDocumentsContiguously"] = L.T("Recto verso"), ["DocumentDuplex"] = L.T("Recto verso"), ["JobBindAllDocuments"] = L.T("Reliure"),
-        ["JobPageOrderAllDocuments"] = L.T("Ordre des pages"), ["PageScaling"] = L.T("Mise à l'échelle"), ["PagePhotoPrintingIntent"] = L.T("Impression photo"),
-        ["PageTrueTypeFontMode"] = L.T("Polices TrueType"), ["PageICMRenderingIntent"] = L.T("Rendu des couleurs"), ["PageColorManagement"] = L.T("Gestion des couleurs"),
-        ["DocumentNUp"] = L.T("Pages par feuille"), ["JobNUpAllDocumentsContiguously"] = L.T("Pages par feuille"),
-        ["None"] = L.T("Aucun"), ["Auto"] = L.T("Automatique"), ["AutoSelect"] = L.T("Sélection automatique"), ["Standard"] = L.T("Standard"), ["Normal"] = L.T("Normal"),
-        ["Draft"] = L.T("Brouillon"), ["High"] = L.T("Élevée"), ["Best"] = L.T("Meilleure"), ["Photographic"] = L.T("Photo"), ["Plain"] = L.T("Papier ordinaire"),
-        ["OneSided"] = L.T("Recto seul"), ["TwoSidedLongEdge"] = L.T("Recto verso (bord long)"), ["TwoSidedShortEdge"] = L.T("Recto verso (bord court)"),
-        ["Monochrome"] = L.T("Noir et blanc"), ["Color"] = L.T("Couleur"), ["Grayscale"] = L.T("Niveaux de gris"),
-        ["Portrait"] = L.T("Portrait"), ["Landscape"] = L.T("Paysage"),
-        ["StapleTopLeft"] = L.T("Agrafe en haut à gauche"), ["StapleTopRight"] = L.T("Agrafe en haut à droite"),
-        ["StapleBottomLeft"] = L.T("Agrafe en bas à gauche"), ["StapleBottomRight"] = L.T("Agrafe en bas à droite"),
-        ["StapleDualLeft"] = L.T("Deux agrafes à gauche"), ["StapleDualTop"] = L.T("Deux agrafes en haut"), ["StapleDualRight"] = L.T("Deux agrafes à droite"),
-        ["StapleDualBottom"] = L.T("Deux agrafes en bas"), ["SaddleStitch"] = L.T("Piqûre à cheval"),
-        ["Off"] = L.T("Désactivé"), ["On"] = L.T("Activé"), ["Enabled"] = L.T("Activé"), ["Disabled"] = L.T("Désactivé"),
-        ["Left"] = L.T("Gauche"), ["Right"] = L.T("Droite"), ["Top"] = L.T("Haut"), ["Bottom"] = L.T("Bas")
+        ["JobStapleAllDocuments"] = "Agrafage", ["JobHolePunch"] = "Perforation", ["JobHolePunchAllDocuments"] = "Perforation",
+        ["JobOutputBin"] = "Bac de sortie", ["PageOutputBin"] = "Bac de sortie", ["JobFoldAllDocuments"] = "Pliage",
+        ["PageOutputQuality"] = "Qualité de sortie", ["PageResolution"] = "Résolution", ["PageMediaType"] = "Type de papier",
+        ["PageInputBin"] = "Bac d'entrée", ["JobInputBin"] = "Bac d'entrée", ["PageBorderless"] = "Impression sans bordure",
+        ["PageOutputColor"] = "Couleur", ["PageOrientation"] = "Orientation", ["PageMediaSize"] = "Format du papier",
+        ["JobDuplexAllDocumentsContiguously"] = "Recto verso", ["DocumentDuplex"] = "Recto verso", ["JobBindAllDocuments"] = "Reliure",
+        ["JobPageOrderAllDocuments"] = "Ordre des pages", ["PageScaling"] = "Mise à l'échelle", ["PagePhotoPrintingIntent"] = "Impression photo",
+        ["PageTrueTypeFontMode"] = "Polices TrueType", ["PageICMRenderingIntent"] = "Rendu des couleurs", ["PageColorManagement"] = "Gestion des couleurs",
+        ["DocumentNUp"] = "Pages par feuille", ["JobNUpAllDocumentsContiguously"] = "Pages par feuille",
+        ["None"] = "Aucun", ["Auto"] = "Automatique", ["AutoSelect"] = "Sélection automatique", ["Standard"] = "Standard", ["Normal"] = "Normal",
+        ["Draft"] = "Brouillon", ["High"] = "Élevée", ["Best"] = "Meilleure", ["Photographic"] = "Photo", ["Plain"] = "Papier ordinaire",
+        ["OneSided"] = "Recto seul", ["TwoSidedLongEdge"] = "Recto verso (bord long)", ["TwoSidedShortEdge"] = "Recto verso (bord court)",
+        ["Monochrome"] = "Noir et blanc", ["Color"] = "Couleur", ["Grayscale"] = "Niveaux de gris",
+        ["Portrait"] = "Portrait", ["Landscape"] = "Paysage",
+        ["StapleTopLeft"] = "Agrafe en haut à gauche", ["StapleTopRight"] = "Agrafe en haut à droite",
+        ["StapleBottomLeft"] = "Agrafe en bas à gauche", ["StapleBottomRight"] = "Agrafe en bas à droite",
+        ["StapleDualLeft"] = "Deux agrafes à gauche", ["StapleDualTop"] = "Deux agrafes en haut", ["StapleDualRight"] = "Deux agrafes à droite",
+        ["StapleDualBottom"] = "Deux agrafes en bas", ["SaddleStitch"] = "Piqûre à cheval",
+        ["Off"] = "Désactivé", ["On"] = "Activé", ["Enabled"] = "Activé", ["Disabled"] = "Désactivé",
+        ["Left"] = "Gauche", ["Right"] = "Droite", ["Top"] = "Haut", ["Bottom"] = "Bas"
     };
 
     /// <summary>Options comprehensibles par tout le monde (agrafage, perforation, bac de sortie...). Les options techniques ou propres au constructeur ne sont pas proposees.</summary>
@@ -298,7 +299,7 @@ internal static class PrintTicketApi
     public static string Humanize(string qname)
     {
         string n = LocalName(qname);
-        if (French.TryGetValue(n, out string? fr)) return fr;
+        if (French.TryGetValue(n, out string? fr)) return L.T(fr);
         var sb = new StringBuilder();
         for (int i = 0; i < n.Length; i++)
         {
