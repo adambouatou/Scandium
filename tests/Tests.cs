@@ -280,9 +280,9 @@ static class T
             string Rs2() { var c = new char[nr.Next(0, 8)]; for (int q = 0; q < c.Length; q++) c[q] = pl[nr.Next(pl.Length)]; return new string(c); }
             for (int q = 0; q < 20000; q++)
             {
-                string a = Rs2(), b = Rs2(), c = Rs2();
-                if (Math.Sign(nc.Compare(a, b)) != -Math.Sign(nc.Compare(b, a))) nbad++;
-                if (Math.Sign(nc.Compare(a, b)) <= 0 && Math.Sign(nc.Compare(b, c)) <= 0 && Math.Sign(nc.Compare(a, c)) > 0) nbad++;
+                string na = Rs2(), nb = Rs2(), ncc = Rs2();
+                if (Math.Sign(nc.Compare(na, nb)) != -Math.Sign(nc.Compare(nb, na))) nbad++;
+                if (Math.Sign(nc.Compare(na, nb)) <= 0 && Math.Sign(nc.Compare(nb, ncc)) <= 0 && Math.Sign(nc.Compare(na, ncc)) > 0) nbad++;
             }
             True("tri naturel : ordre coherent (20000 triplets)", nbad == 0);
         }
