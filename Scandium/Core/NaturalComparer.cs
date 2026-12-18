@@ -8,6 +8,8 @@ internal sealed class NaturalComparer : IComparer<string>
 {
     public static readonly NaturalComparer Instance = new();
 
+    private static bool IsAsciiDigit(char c) => c >= '0' && c <= '9';     // seuls 0-9 : avec d'autres chiffres (arabes...) l'ordre cesserait d'etre coherent
+
     public int Compare(string? a, string? b)
     {
         if (ReferenceEquals(a, b)) return 0;
@@ -16,14 +18,14 @@ internal sealed class NaturalComparer : IComparer<string>
         int i = 0, j = 0;
         while (i < a.Length && j < b.Length)
         {
-            if (char.IsDigit(a[i]) && char.IsDigit(b[j]))
+            if (IsAsciiDigit(a[i]) && IsAsciiDigit(b[j]))
             {
                 int si = i, sj = j;
                 while (si < a.Length && a[si] == '0') si++;                // zeros de tete ignores pour la valeur
                 while (sj < b.Length && b[sj] == '0') sj++;
                 int ei = si, ej = sj;
-                while (ei < a.Length && char.IsDigit(a[ei])) ei++;
-                while (ej < b.Length && char.IsDigit(b[ej])) ej++;
+                while (ei < a.Length && IsAsciiDigit(a[ei])) ei++;
+                while (ej < b.Length && IsAsciiDigit(b[ej])) ej++;
                 int la = ei - si, lb = ej - sj;
                 if (la != lb) return la < lb ? -1 : 1;                      // plus de chiffres = plus grand
                 int c = string.CompareOrdinal(a, si, b, sj, la);

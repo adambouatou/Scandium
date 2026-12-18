@@ -275,6 +275,17 @@ static class T
         True("zoom NaN en ligne de commande -> 100 %", StartupOptions.Parse(new[] { "-zoom", "NaN", "a.pdf" }).Zoom == Z.Actual);
         True("texte colle avec moitie de caractere : pas d'exception", SearchText.NormalizeNeedle("a\uD800b") == "ab" && Formatting.Fold("a\uD800B").Length > 0);
         True("emoji conservé dans la recherche", SearchText.NormalizeNeedle(" 😀  x ") == "😀 x");
+        {   // tri naturel : relation d'ordre coherente (antisymetrie, transitivite) meme avec des chiffres non latins
+            var nr = new Random(1); string pl = "aA0123 -éдело١٢٣漢"; int nbad = 0; var nc = NaturalComparer.Instance;
+            string Rs2() { var c = new char[nr.Next(0, 8)]; for (int q = 0; q < c.Length; q++) c[q] = pl[nr.Next(pl.Length)]; return new string(c); }
+            for (int q = 0; q < 20000; q++)
+            {
+                string a = Rs2(), b = Rs2(), c = Rs2();
+                if (Math.Sign(nc.Compare(a, b)) != -Math.Sign(nc.Compare(b, a))) nbad++;
+                if (Math.Sign(nc.Compare(a, b)) <= 0 && Math.Sign(nc.Compare(b, c)) <= 0 && Math.Sign(nc.Compare(a, c)) > 0) nbad++;
+            }
+            True("tri naturel : ordre coherent (20000 triplets)", nbad == 0);
+        }
         True("date PDF", Formatting.PdfDate("D:20240131123045+01'00'") == "31/01/2024 12:30");
         True("date PDF sans heure", Formatting.PdfDate("D:20200615") == "15/06/2020 00:00");
         True("date illisible conservée", Formatting.PdfDate("n'importe quoi") == "n'importe quoi");
