@@ -815,7 +815,10 @@ internal sealed partial class DocumentViewer
     public static unsafe void CopyToBitmap(NativeDib frame, ref WriteableBitmap? bitmap)
     {
         if (bitmap == null || bitmap.PixelWidth != frame.Width || bitmap.PixelHeight != frame.Height)
+        {
             bitmap = new WriteableBitmap(frame.Width, frame.Height);
+            MemoryTrimmer.NoteBitmap(frame.Width, frame.Height);
+        }
 
         using (Stream stream = bitmap.PixelBuffer.AsStream())
             stream.Write(new ReadOnlySpan<byte>((void*)frame.Pointer, frame.Stride * frame.Height));
