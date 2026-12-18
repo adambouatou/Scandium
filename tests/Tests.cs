@@ -233,6 +233,8 @@ static class T
         True("date PDF sans heure", Formatting.PdfDate("D:20200615") == "15/06/2020 00:00");
         True("date illisible conservée", Formatting.PdfDate("n'importe quoi") == "n'importe quoi");
         True("date vide", Formatting.PdfDate("") == "");
+        { string keep = L.Code; L.Set("ja"); True("date PDF localisée (ja)", Formatting.PdfDateLocal("D:20240131123045") == "2024年1月31日 12:30");
+          L.Set("fr"); True("date PDF localisée (fr)", Formatting.PdfDateLocal("D:20240131123045").EndsWith("2024 12:30") && Formatting.PdfDateLocal("zzz") == "zzz"); L.Set(keep); }
         True("A4 portrait", Formatting.PageSize(595, 842).StartsWith("A4 portrait"));
         True("A4 paysage", Formatting.PageSize(842, 595).StartsWith("A4 paysage"));
         True("Lettre", Formatting.PageSize(612, 792).StartsWith("Lettre"));

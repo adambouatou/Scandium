@@ -121,8 +121,8 @@ public sealed partial class MainWindow
         Add(L.T("Mots-clés"), doc.GetMetadata("info:Keywords"));
         Add(L.T("Application"), doc.GetMetadata("info:Creator"));
         Add(L.T("Producteur PDF"), doc.GetMetadata("info:Producer"));
-        Add(L.T("Création"), Formatting.PdfDate(doc.GetMetadata("info:CreationDate")));
-        Add(L.T("Modification"), Formatting.PdfDate(doc.GetMetadata("info:ModDate")));
+        Add(L.T("Création"), Formatting.PdfDateLocal(doc.GetMetadata("info:CreationDate")));
+        Add(L.T("Modification"), Formatting.PdfDateLocal(doc.GetMetadata("info:ModDate")));
         Add(L.T("Pages"), tab.Layout.PageCount.ToString());
         Add(L.T("Taille de page"), Formatting.PageSize(wPt, hPt));
         Add(L.T("Protégé"), string.IsNullOrEmpty(encryption) ? L.T("Non") : L.T("Oui (") + encryption + ")");

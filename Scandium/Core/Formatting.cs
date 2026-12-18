@@ -36,6 +36,15 @@ internal static class Formatting
         }
     }
 
+    /// <summary>Date PDF dans la langue de l'interface (meme style que les dates de fichiers : "31 janv. 2024 12:30", "2024年1月31日 12:30").</summary>
+    public static string PdfDateLocal(string raw)
+    {
+        string inv = PdfDate(raw);
+        if (DateTime.TryParseExact(inv, "dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt))
+            return L.Date(dt) + " " + dt.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return inv;
+    }
+
     /// <summary>"A4 portrait (210 × 297 mm)" a partir d'une taille en points.</summary>
     public static string PageSize(double wPt, double hPt)
     {
