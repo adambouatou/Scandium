@@ -295,6 +295,7 @@ internal sealed partial class DocumentViewer
         public (PixelRect Rect, PdfLink Link)[] Links = Array.Empty<(PixelRect, PdfLink)>();
         public bool OverlayBusy;
         public int SelectionStart;      // indice du premier element de selection dans Overlay
+        public (PixelRect[]? Hits, (PixelRect, PdfLink)[]? Links, int Current, bool ShowLinks, double W, double H, double NW, double NH) DrawnSig;   // etat du calque deja dessine
     }
 
     private void ClearCache() { _under.Clear(); _underOrder.Clear(); ClearPrefetch(); }
@@ -455,7 +456,7 @@ internal sealed partial class DocumentViewer
         NativeDib? frame = null;
         try
         {
-            frame = await tab.Doc.RenderRegionAsync(v.No - 1, scale, rot, 0, 0, w, h, flags, () => !v.Removed && _tab == tab);
+            frame = await tab.Doc.RenderRegionAsync(v.No - 1, scale, rot, 0, 0, w, h, flags, () => !v.Removed && _tab == tab, false, ViewPriority(tab, v.No, w, h, 0, 0, w, h, bias: -1e6));
             if (frame == null || v.Removed || _tab != tab) return;
             if (tab.Layout.Rotation != rot || ColorFlags != flags) return;
             WriteableBitmap? bmp = null;
@@ -618,6 +619,28 @@ internal sealed partial class DocumentViewer
         }
     }
 
+    /// <summary>
+    /// Urgence d'un rendu (plus petit = plus urgent), evaluee par le fil de rendu AU MOMENT de choisir le prochain travail : distance entre la zone
+    /// (en pixels natifs de la page) et la fenetre actuellement visible. 0 = a l'ecran. Le centre departage les zones a l'ecran.
+    /// </summary>
+    private static Func<double> ViewPriority(DocumentTab tab, int pageNo, double nW, double nH, int x0, int y0, int x1, int y1, double bias = 0)
+    {
+        return () =>
+        {
+            PageLayout? l = tab.Layout;
+            if (l == null || pageNo < 1 || pageNo > l.PageCount || nW < 1 || nH < 1) return 0;
+            PageInfo p = l.Page(pageNo);
+            double kx = p.Pos.W / nW, ky = p.Pos.H / nH;
+            double rx0 = p.Pos.X + x0 * kx, ry0 = p.Pos.Y + y0 * ky, rx1 = p.Pos.X + x1 * kx, ry1 = p.Pos.Y + y1 * ky;
+            double vx0 = l.ViewX, vy0 = l.ViewY, vx1 = vx0 + l.Viewport.W, vy1 = vy0 + l.Viewport.H;
+            double dx = Math.Max(0, Math.Max(vx0 - rx1, rx0 - vx1)), dy = Math.Max(0, Math.Max(vy0 - ry1, ry0 - vy1));
+            double cx = (rx0 + rx1) / 2 - (vx0 + vx1) / 2, cy = (ry0 + ry1) / 2 - (vy0 + vy1) / 2;
+            double outside = dx + dy;
+            // hors de l'ecran : plus c'est loin, moins c'est urgent ; a l'ecran : du centre vers les bords
+            return bias + (outside > 0 ? 1000 + outside : 0) + (Math.Abs(cx) + Math.Abs(cy)) * 0.001 + 1e-9;
+        };
+    }
+
     private async Task RenderTileAsync(DocumentTab tab, PageView v, Tile t, int version, PdfDocument doc, int pageIndex, float scale,
                                        int rot, int flags, int x0, int y0, int x1, int y1, double nW, double nH)
     {
@@ -627,7 +650,7 @@ internal sealed partial class DocumentViewer
         try
         {
             Func<bool> wanted = () => !v.Removed && !t.Removed && Volatile.Read(ref t.Version) == version;
-            frame = await doc.RenderRegionAsync(pageIndex, scale, rot, x0, y0, x1, y1, flags, wanted);
+            frame = await doc.RenderRegionAsync(pageIndex, scale, rot, x0, y0, x1, y1, flags, wanted, false, ViewPriority(tab, v.No, nW, nH, x0, y0, x1, y1));
             if (frame == null || t.Removed || v.Removed || t.Version != version || _tab != tab) return;
             var k = v.Key;
             if (Math.Abs(k.Scale - scale) > 1e-6 || k.Rot != rot || k.Flags != flags) return;       // zoom / rotation changés entre-temps
@@ -884,11 +907,16 @@ internal sealed partial class DocumentViewer
 
     private void DrawOverlay(DocumentTab tab, PageLayout layout, PageView v)
     {
-        // On reconstruit tout le calque (peu d'elements) : recherche + liens, la selection est ajoutee ensuite.
-        v.Overlay.Children.Clear();
+        // On reconstruit le calque (recherche + liens) seulement si quelque chose a change : cette fonction est appelee a CHAQUE evenement de defilement,
+        // et recreer des dizaines de rectangles XAML a chaque fois occupait le fil d'interface (a-coups, pages en retard).
         PageInfo p = layout.Page(v.No);
         (_, double nW, double nH) = Native(layout, v.No);
-        if (nW < 1 || nH < 1) return;
+        int current = tab.CurrentHit is { } cur && cur.Page == v.No ? cur.Index : -1;
+        var sig = (v.Hits, v.Links, current, tab.ShowLinks, p.Pos.W, p.Pos.H, nW, nH);
+        if (v.SelectionStart > 0 && sig.Equals(v.DrawnSig) && v.Overlay.Children.Count >= v.SelectionStart) return;
+        v.DrawnSig = sig;
+        v.Overlay.Children.Clear();
+        if (nW < 1 || nH < 1) { v.SelectionStart = 0; return; }
         double kx = p.Pos.W / nW, ky = p.Pos.H / nH;
 
         for (int hi = 0; hi < v.Hits.Length; hi++)

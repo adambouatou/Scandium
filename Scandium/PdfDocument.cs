@@ -194,13 +194,13 @@ internal sealed partial class PdfDocument : IDisposable
     //      le travail de fond (pages d'avance, vignettes, liens, recherche) ne passe que s'il n'y a plus rien de visible a faire.
     //      Un seul thread dedie : plus de pile de threads bloques qui retardent la page affichee.
     private readonly object _queueLock = new();
-    private readonly record struct Job(Action Run, Action Cancel);
+    private readonly record struct Job(Action Run, Action Cancel, Func<double>? Priority = null);
     private readonly List<Job> _foreground = new();
     private readonly Queue<Job> _backgroundQueue = new();
     private Thread? _worker;
     private bool _stopWorker;
 
-    private System.Threading.Tasks.Task<T?> Enqueue<T>(Func<T> work, Func<bool>? wanted, bool background, string? tag = null)
+    private System.Threading.Tasks.Task<T?> Enqueue<T>(Func<T> work, Func<bool>? wanted, bool background, string? tag = null, Func<double>? priority = null)
     {
         long queuedAt = Perf.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         var tcs = new System.Threading.Tasks.TaskCompletionSource<T?>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
@@ -222,7 +222,7 @@ internal sealed partial class PdfDocument : IDisposable
             }
             catch (Exception ex) { tcs.TrySetException(ex); }
         };
-        var job = new Job(run, () => tcs.TrySetResult(default));
+        var job = new Job(run, () => tcs.TrySetResult(default), priority);
         lock (_queueLock)
         {
             if (_stopWorker) { tcs.SetResult(default); return tcs.Task; }
@@ -237,6 +237,13 @@ internal sealed partial class PdfDocument : IDisposable
         return tcs.Task;
     }
 
+    private static double Score(Job j)
+    {
+        if (j.Priority == null) return 0;
+        try { return j.Priority(); }
+        catch (Exception) { return 0; }
+    }
+
     private void WorkerLoop()
     {
         while (true)
@@ -246,7 +253,21 @@ internal sealed partial class PdfDocument : IDisposable
             {
                 while (!_stopWorker && _foreground.Count == 0 && _backgroundQueue.Count == 0) Monitor.Wait(_queueLock);
                 if (_stopWorker) return;
-                if (_foreground.Count > 0) { job = _foreground[^1]; _foreground.RemoveAt(_foreground.Count - 1); }   // la plus recente d'abord
+                if (_foreground.Count > 0)
+                {
+                    // Le travail le PLUS URGENT d'abord, evalue maintenant (pas au moment de la demande) : pendant un defilement la vue bouge, et la tuile
+                    // demandee en dernier est celle qui est le plus LOIN. "La plus recente d'abord" faisait passer l'avance avant ce qui est deja a l'ecran.
+                    // A urgence egale, la plus recente d'abord.
+                    int best = _foreground.Count - 1;
+                    double bestScore = Score(_foreground[best]);
+                    for (int i = _foreground.Count - 2; i >= 0 && bestScore > 0; i--)
+                    {
+                        double sc = Score(_foreground[i]);
+                        if (sc < bestScore) { best = i; bestScore = sc; }
+                    }
+                    job = _foreground[best];
+                    _foreground.RemoveAt(best);
+                }
                 else job = _backgroundQueue.Dequeue();
             }
             job.Run();
@@ -255,8 +276,8 @@ internal sealed partial class PdfDocument : IDisposable
 
     /// <summary>Rend une zone de page dans la file. Renvoie null si la demande n'etait plus utile (wanted() faux au moment de son tour).</summary>
     public System.Threading.Tasks.Task<NativeDib?> RenderRegionAsync(int pageIndex, float scale, int rotation, int x0, int y0, int x1, int y1,
-                                                                     int flags, Func<bool>? wanted, bool background = false)
-        => Enqueue(() => RenderRegion(pageIndex, scale, rotation, x0, y0, x1, y1, flags), wanted, background, $"rendu page {pageIndex + 1} {x1 - x0}x{y1 - y0}");
+                                                                     int flags, Func<bool>? wanted, bool background = false, Func<double>? priority = null)
+        => Enqueue(() => RenderRegion(pageIndex, scale, rotation, x0, y0, x1, y1, flags), wanted, background, $"rendu page {pageIndex + 1} {x1 - x0}x{y1 - y0}", priority);
 
     /// <summary>Travail de fond quelconque (liens, recherche...) : passe apres tous les rendus de pages visibles.</summary>
     public System.Threading.Tasks.Task<T?> RunBackground<T>(Func<T> work) => Enqueue(work, null, true, "travail de fond");
