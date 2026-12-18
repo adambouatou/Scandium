@@ -199,7 +199,36 @@ internal sealed partial class DocumentViewer
 
         layout.SetViewOffset(x, y);
         RefreshPages();
+        ExtendDragToPointer();
         StateChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Pendant une selection, la page defile (molette, defilement automatique) alors que la souris ne bouge pas :
+    /// la fin de la selection suit le point de la page qui se trouve maintenant sous la souris.
+    /// </summary>
+    private void ExtendDragToPointer()
+    {
+        DocumentTab? tab = _tab;
+        if (tab?.Layout == null) return;
+        var pos = new Windows.Foundation.Point(_lastPointerInScroller.X + _scroller.HorizontalOffset,
+                                               _lastPointerInScroller.Y + _scroller.VerticalOffset);
+        if (_drag == Drag.Text && tab.TextSel != null)
+        {
+            if (TryPageAt(pos, nearest: true, out int page, out double fx, out double fy)
+                && (tab.TextSel.PageB != page || Math.Abs(tab.TextSel.Bx - fx) > 1e-6 || Math.Abs(tab.TextSel.By - fy) > 1e-6))
+            {
+                tab.TextSel = tab.TextSel with { PageB = page, Bx = fx, By = fy };
+                RedrawSelection();
+            }
+        }
+        else if (_drag == Drag.Rect && tab.RectSel != null)
+        {
+            PageInfo p = tab.Layout.Page(_anchorPage);
+            double fx = Math.Clamp((pos.X - p.Pos.X) / p.Pos.W, 0, 1), fy = Math.Clamp((pos.Y - p.Pos.Y) / p.Pos.H, 0, 1);
+            tab.RectSel = tab.RectSel with { X1 = fx, Y1 = fy };
+            RedrawSelection();
+        }
     }
 
     /// <summary>Force un nouveau rendu de toutes les pages (couleurs, rotation...).</summary>
@@ -257,6 +286,7 @@ internal sealed partial class DocumentViewer
         // surbrillances
         public (int Gen, double Scale, int Rot, bool Links) OverlayKey;
         public PixelRect[] Hits = Array.Empty<PixelRect>();
+        public int[] HitOccurrence = Array.Empty<int>();      // numero de l'occurrence de chaque rectangle (deux rectangles pour une occurrence sur deux lignes)
         public (PixelRect Rect, PdfLink Link)[] Links = Array.Empty<(PixelRect, PdfLink)>();
         public bool OverlayBusy;
         public int SelectionStart;      // indice du premier element de selection dans Overlay
@@ -638,19 +668,20 @@ internal sealed partial class DocumentViewer
         {
             var result = await doc.RunBackground(() =>
             {
-                IReadOnlyList<PixelRect> hits = string.IsNullOrEmpty(needle)
-                    ? Array.Empty<PixelRect>() : doc.SearchPageAll(pageIndex, needle, scale, rot, matchCase);
+                (List<PixelRect> hits, int[] occ) = string.IsNullOrEmpty(needle)
+                    ? (new List<PixelRect>(), Array.Empty<int>()) : doc.SearchPageAll(pageIndex, needle, scale, rot, matchCase);
                 (PixelRect, PdfLink)[] l = links ? doc.GetLinks(pageIndex, scale, rot) ?? Array.Empty<(PixelRect, PdfLink)>()
                                                   : Array.Empty<(PixelRect, PdfLink)>();
-                return (hits: hits.ToArray(), links: l);
+                return (hits: hits.ToArray(), occ, links: l);
             });
             if (_tab != tab || !_views.TryGetValue(v.No, out PageView? cur) || !ReferenceEquals(cur, v)) return;
             v.Hits = result.hits;
+            v.HitOccurrence = result.occ;
             v.Links = result.links;
             v.OverlayKey = key;
         }
         catch (ObjectDisposedException) { }
-        catch (Exception) { v.Hits = Array.Empty<PixelRect>(); v.Links = Array.Empty<(PixelRect, PdfLink)>(); v.OverlayKey = key; }
+        catch (Exception) { v.Hits = Array.Empty<PixelRect>(); v.HitOccurrence = Array.Empty<int>(); v.Links = Array.Empty<(PixelRect, PdfLink)>(); v.OverlayKey = key; }
         finally
         {
             v.OverlayBusy = false;
@@ -676,13 +707,13 @@ internal sealed partial class DocumentViewer
         if (nW < 1 || nH < 1) return;
         double kx = p.Pos.W / nW, ky = p.Pos.H / nH;
 
-        int hitIndex = 0;
-        foreach (PixelRect r in v.Hits)
+        for (int hi = 0; hi < v.Hits.Length; hi++)
         {
+            PixelRect r = v.Hits[hi];
+            int hitIndex = hi < v.HitOccurrence.Length ? v.HitOccurrence[hi] : hi;
             bool current = tab.CurrentHit is { } ch && ch.Page == v.No && ch.Index == hitIndex;
             v.Overlay.Children.Add(MakeRect(r.X0 * kx, r.Y0 * ky, r.Width * kx, r.Height * ky,
                 current ? Color.FromArgb(0x90, 0xFF, 0x8C, 0x00) : Color.FromArgb(0x70, 0xFF, 0xD6, 0x0A)));
-            hitIndex++;
         }
         if (tab.ShowLinks)
             foreach ((PixelRect r, PdfLink link) in v.Links)
@@ -1211,7 +1242,10 @@ internal sealed partial class DocumentViewer
                 return;
             }
 
-            string text = GetSelectedText();
+            // Tout selectionner dans un gros document : l'extraction du texte (page par page) ne doit pas figer la fenetre.
+            if (tab.TextSel is { } ts && Math.Abs(ts.PageB - ts.PageA) > 20) Notify?.Invoke(L.T("Copie en cours…"));
+            string text = await Task.Run(GetSelectedText);
+            if (_tab != tab) return;                        // onglet change pendant l'extraction : on ne copie pas le texte d'un autre document
             bool hasRect = tab.RectSel != null;
             if (text.Length == 0 && !hasRect) { Notify?.Invoke(L.T("Rien à copier")); return; }
             if (text.Length > 0) package.SetText(text);

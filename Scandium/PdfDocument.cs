@@ -569,10 +569,19 @@ internal sealed partial class PdfDocument : IDisposable
         }
     }
 
-    /// <summary>Tous les rectangles a surligner (une occurrence sur deux lignes en a deux).</summary>
-    public IReadOnlyList<PixelRect> SearchPageAll(int pageIndex, string needle, float scale, int rotation, bool matchCase)
+    /// <summary>Tous les rectangles a surligner (une occurrence sur deux lignes en a deux) et, pour chacun, le numero de son occurrence (celui de SearchPageEx).</summary>
+    public (List<PixelRect> Rects, int[] Occurrence) SearchPageAll(int pageIndex, string needle, float scale, int rotation, bool matchCase)
     {
-        lock (_sync) return SearchRects(pageIndex, needle, scale, rotation, matchCase);
+        lock (_sync)
+        {
+            List<PixelRect> all = SearchRects(pageIndex, needle, scale, rotation, matchCase);
+            List<PixelRect> basis = scale == 1f && rotation == 0 ? all : SearchRects(pageIndex, needle, 1f, 0, matchCase);
+            bool[] cont = basis.Count == all.Count ? ContinuationFlags(pageIndex, basis, needle, 1f, 0) : new bool[all.Count];
+            var occ = new int[all.Count];
+            int n = -1;
+            for (int i = 0; i < all.Count; i++) { if (!cont[i]) n++; occ[i] = Math.Max(n, 0); }
+            return (all, occ);
+        }
     }
 
     /// <summary>

@@ -177,6 +177,7 @@ internal static class Translations
         ["{0} caractères copiés"] = new[] { "{0} characters copied", "{0} caracteres copiados", "{0} Zeichen kopiert" },
         ["Zone copiée"] = new[] { "Area copied", "Zona copiada", "Bereich kopiert" },
         ["Copie impossible : "] = new[] { "Copy failed: ", "No se pudo copiar: ", "Kopieren nicht möglich: " },
+        ["Copie en cours…"] = new[] { "Copying…", "Copiando…", "Kopiere…" },
         ["Note"] = new[] { "Note", "Nota", "Notiz" },
         ["Texte libre"] = new[] { "Free text", "Texto libre", "Freitext" },
         ["Ligne"] = new[] { "Line", "Línea", "Linie" },
