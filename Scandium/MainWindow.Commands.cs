@@ -455,7 +455,7 @@ public sealed partial class MainWindow
             case Cmd.FindPrev: if (!string.IsNullOrEmpty(SearchBox.Text)) await FindAsync(false); else FocusSearchBox(); break;
             case Cmd.FindNextSel: case Cmd.FindPrevSel:
             {
-                string selected = (await Task.Run(_viewer.GetSelectedText)).Trim();
+                string selected = (await _viewer.GetSelectedTextAsync()).Trim();
                 if (selected.Length > 300) selected = selected[..300];                  // tout selectionner puis F3 : pas de recherche d'un livre entier
                 if (selected.Length > 0) SetSearchBoxText(SearchText.NormalizeNeedle(selected));   // plusieurs lignes : une seule phrase (la recherche passe les fins de ligne)
                 await FindAsync(cmd == Cmd.FindNextSel);

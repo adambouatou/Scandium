@@ -390,9 +390,12 @@ internal sealed partial class DocumentViewer
     }
 
     // ---- echelle et taille native d'une page -----------------------------------
-    private (float Scale, double W, double H) Native(PageLayout layout, int no)
+    private (float Scale, double W, double H) Native(PageLayout layout, int no) => Native(layout, no, Dpi);
+
+    /// <summary>Version sans acces a l'interface (dpi donne par l'appelant) : utilisable depuis un thread de fond.</summary>
+    private static (float Scale, double W, double H) Native(PageLayout layout, int no, double dpi)
     {
-        double scale = layout.GetZoomReal(no) * PageLayout.DipPerPt * Dpi;     // pixels par point
+        double scale = layout.GetZoomReal(no) * PageLayout.DipPerPt * dpi;     // pixels par point
         SizeD pt = layout.PageSizeAfterRotation(no);
         return ((float)scale, pt.W / PageLayout.DipPerPt * scale, pt.H / PageLayout.DipPerPt * scale);
     }
@@ -1193,13 +1196,30 @@ internal sealed partial class DocumentViewer
         RedrawSelection();
     }
 
-    /// <summary>Texte de la selection courante (vide s'il n'y en a pas).</summary>
+    /// <summary>Texte de la selection courante (vide s'il n'y en a pas). Thread d'interface seulement : voir GetSelectedTextAsync pour une grosse selection.</summary>
     public string GetSelectedText()
     {
         DocumentTab? tab = _tab;
         PageLayout? layout = Layout;
         if (tab == null || layout == null) return "";
+        return ExtractSelectedText(tab, layout, Dpi);
+    }
 
+    /// <summary>
+    /// Comme GetSelectedText, mais l'extraction (page par page) se fait en arriere-plan. Tout ce qui touche a l'interface (dpi, selection)
+    /// est lu ICI, sur le thread d'interface : un thread de fond qui interroge un element WinUI leve une exception ("copie impossible").
+    /// </summary>
+    public async Task<string> GetSelectedTextAsync()
+    {
+        DocumentTab? tab = _tab;
+        PageLayout? layout = Layout;
+        if (tab == null || layout == null) return "";
+        double dpi = Dpi;
+        return await Task.Run(() => ExtractSelectedText(tab, layout, dpi));
+    }
+
+    private static string ExtractSelectedText(DocumentTab tab, PageLayout layout, double dpi)
+    {
         if (tab.TextSel is { } s)
         {
             int lo = Math.Min(s.PageA, s.PageB), hi = Math.Max(s.PageA, s.PageB);
@@ -1207,7 +1227,7 @@ internal sealed partial class DocumentViewer
             for (int n = lo; n <= hi; n++)
             {
                 if (SelectionOnPage(s, n, layout.Rotation, tab.Doc) is not { } sel) continue;
-                (float scale, double nW, double nH) = Native(layout, n);
+                (float scale, double nW, double nH) = Native(layout, n, dpi);
                 string t = tab.Doc.GetSelectionText(n - 1, scale, layout.Rotation, sel.ax * nW, sel.ay * nH, sel.bx * nW, sel.by * nH, sel.g);
                 if (t.Length > 0) parts.Add(t.TrimEnd('\r', '\n'));
             }
@@ -1215,7 +1235,7 @@ internal sealed partial class DocumentViewer
         }
         if (tab.RectSel is { } r)
         {
-            (float scale, double nW, double nH) = Native(layout, r.Page);
+            (float scale, double nW, double nH) = Native(layout, r.Page, dpi);
             return tab.Doc.GetRectText(r.Page - 1, scale, layout.Rotation, r.X0 * nW, r.Y0 * nH, r.X1 * nW, r.Y1 * nH).TrimEnd('\r', '\n');
         }
         return "";
@@ -1244,7 +1264,7 @@ internal sealed partial class DocumentViewer
 
             // Tout selectionner dans un gros document : l'extraction du texte (page par page) ne doit pas figer la fenetre.
             if (tab.TextSel is { } ts && Math.Abs(ts.PageB - ts.PageA) > 20) Notify?.Invoke(L.T("Copie en cours…"));
-            string text = await Task.Run(GetSelectedText);
+            string text = await GetSelectedTextAsync();
             if (_tab != tab) return;                        // onglet change pendant l'extraction : on ne copie pas le texte d'un autre document
             bool hasRect = tab.RectSel != null;
             if (text.Length == 0 && !hasRect) { Notify?.Invoke(L.T("Rien à copier")); return; }
