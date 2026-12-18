@@ -337,8 +337,16 @@ internal sealed partial class DocumentViewer
     /// <summary>Plus rien ne bouge : les bitmaps de tuiles gardes pour reutilisation sont liberes (ils pesaient plusieurs dizaines de Mo pour rien).</summary>
     private void ReleaseIdleMemory()
     {
-        _tilePool.Clear();
-        _tilePoolCount = 0;
+        // On garde 3 bitmaps : le premier defilement apres une pause ne doit pas devoir en creer (allouer 8 Mo de bitmap = retard visible).
+        int keep = 3;
+        foreach (var key in _tilePool.Keys.ToList())
+        {
+            Stack<WriteableBitmap> st = _tilePool[key];
+            var kept = new Stack<WriteableBitmap>();
+            while (st.Count > 0 && keep > 0) { kept.Push(st.Pop()); keep--; }
+            if (kept.Count == 0) _tilePool.Remove(key); else _tilePool[key] = kept;
+        }
+        _tilePoolCount = _tilePool.Values.Sum(x => x.Count);
         MemoryTrimmer.Trim();
     }
 
@@ -496,10 +504,10 @@ internal sealed partial class DocumentViewer
         t.Bmp = null;
     }
 
-    /// <summary>Remet un bitmap de tuile dans la reserve (3 au plus, videe apres 3 s d'inactivite) : le reutiliser evite d'allouer / liberer des millions d'octets a chaque tuile (memoire qui monte et descend).</summary>
+    /// <summary>Remet un bitmap de tuile dans la reserve (8 au plus pendant la lecture, 3 apres 3 s d'inactivite) : le reutiliser evite d'allouer / liberer des millions d'octets a chaque tuile (memoire qui monte et descend).</summary>
     private void RecycleBitmap(WriteableBitmap? bmp)
     {
-        if (bmp == null || _tilePoolCount >= 3) return;
+        if (bmp == null || _tilePoolCount >= 8) return;
         var key = (bmp.PixelWidth, bmp.PixelHeight);
         if (!_tilePool.TryGetValue(key, out Stack<WriteableBitmap>? st)) _tilePool[key] = st = new Stack<WriteableBitmap>();
         st.Push(bmp);
@@ -689,6 +697,12 @@ internal sealed partial class DocumentViewer
                 if (layout.Page(n).Shown) { if (first == 0) first = n; last = n; }
             if (first == 0) return;
 
+            // La page affichee passe toujours avant : tant qu'une de ses tuiles est en cours de rendu, on ne prepare rien (un seul fil de rendu :
+            // un travail d'avance deja commence ferait attendre la page que l'on regarde). Idem s'il reste un travail d'avance en cours : un a la fois.
+            foreach (PageView pv in _views.Values)
+                foreach (Tile tl in pv.Tiles.Values) if (!tl.Done) return;
+            foreach (PrefetchEntry pe in _prefetch.Values) if (pe.Pending.Count > 0) return;
+
             int cols = Math.Max(1, layout.Columns);
             // pages voulues : la ou la suivante, puis la precedente (celle d'avant les pages affichees)
             var targets = new List<(int Page, bool Top)>();
@@ -701,6 +715,7 @@ internal sealed partial class DocumentViewer
             double viewPxW = view.W * dpi, viewPxH = view.H * dpi;
             double budget = Math.Max(6_000_000.0, viewPxW * viewPxH * 1.2);       // pixels : ~24 Mo au plus (une seule page en 4K)
             var keepPages = new HashSet<int>();
+            bool started = false;                           // une tuile d'avance a la fois
 
             foreach ((int page, bool top) in targets)
             {
@@ -726,10 +741,11 @@ internal sealed partial class DocumentViewer
                 for (int ty = ty0; ty < ty0 + needRows; ty++)
                     for (int tx = 0; tx < needCols; tx++)
                     {
-                        if (e.Tiles.ContainsKey((tx, ty)) || !e.Pending.Add((tx, ty))) continue;
+                        if (started || e.Tiles.ContainsKey((tx, ty)) || !e.Pending.Add((tx, ty))) continue;
                         int x0 = tx * TileW, y0 = ty * TileH;
                         int x1 = (int)Math.Min(nW, x0 + TileW), y1 = (int)Math.Min(nH, y0 + TileH);
                         if (x1 <= x0 || y1 <= y0) { e.Pending.Remove((tx, ty)); continue; }
+                        started = true;
                         _ = PrefetchTileAsync(tab, e, page, tx, ty, x0, y0, x1, y1);
                     }
             }
@@ -761,6 +777,7 @@ internal sealed partial class DocumentViewer
         {
             frame?.Dispose();
             e.Pending.Remove((tx, ty));
+            if (!e.Dead && _tab == tab) RequestRefresh();          // la tuile d'avance suivante
         }
     }
 
