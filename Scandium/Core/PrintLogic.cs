@@ -29,6 +29,25 @@ internal static class PrintLogic
     // -------------------------------------------------------------------------
     //  Etendue de pages : "1-5, 8, 11-13", "3-" (jusqu'a la fin), "-4" (jusqu'a 4)
     // -------------------------------------------------------------------------
+    /// <summary>
+    /// Chiffres pleine chasse (１２３), arabo-indiens (١٢٣) ou persans (۱۲۳) -> chiffres ASCII ; virgules et points-virgules
+    /// chinois / japonais / arabes -> ',' ; espaces entre deux nombres ("1 3") -> ',' ; tirets typographiques -> '-'.
+    /// </summary>
+    public static string NormalizeRangeText(string text)
+    {
+        var sb = new System.Text.StringBuilder(text.Length);
+        foreach (char c in text)
+        {
+            if (char.IsDigit(c) && c > '9') { int v = (int)char.GetNumericValue(c); sb.Append(v is >= 0 and <= 9 ? (char)('0' + v) : c); }
+            else if (c is '，' or '、' or '،' or '；' or '؛') sb.Append(',');
+            else if (c is '－' or '‐' or '‑' or '−' or '～' or '〜') sb.Append('-');
+            else sb.Append(c);
+        }
+        string t = sb.ToString();
+        // espace(s) entre deux chiffres, sans tiret autour : separateur
+        return System.Text.RegularExpressions.Regex.Replace(t, @"(?<=\d)\s+(?=\d)", ",");
+    }
+
     /// <summary>Renvoie la liste CROISSANTE, SANS doublon, des pages (1-based).</summary>
     public static bool TryParseRange(string? text, int pageCount, out List<int> pages, out string error)
     {
@@ -41,6 +60,7 @@ internal static class PrintLogic
             return false;
         }
 
+        text = NormalizeRangeText(text);
         var wanted = new bool[pageCount + 1];
         foreach (string rawToken in text.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
         {

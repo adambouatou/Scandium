@@ -229,6 +229,12 @@ static class T
 
 
         Console.WriteLine("18. Présentation : dates, formats de papier, recherche sans accents");
+        { bool okR = PrintLogic.TryParseRange("１-３، ٥", 10, out var rp, out _);
+          True("étendue : chiffres pleine chasse et arabes, virgule arabe", okR && string.Join(",", rp) == "1,2,3,5");
+          okR = PrintLogic.TryParseRange("1 3", 10, out rp, out _);
+          True("étendue : espace = séparateur", okR && string.Join(",", rp) == "1,3");
+          okR = PrintLogic.TryParseRange("1 - 3", 10, out rp, out _);
+          True("étendue : espaces autour du tiret conservés", okR && string.Join(",", rp) == "1,2,3"); }
         True("date PDF", Formatting.PdfDate("D:20240131123045+01'00'") == "31/01/2024 12:30");
         True("date PDF sans heure", Formatting.PdfDate("D:20200615") == "15/06/2020 00:00");
         True("date illisible conservée", Formatting.PdfDate("n'importe quoi") == "n'importe quoi");
