@@ -31,6 +31,8 @@ jobs:
       - name: Compiler les bibliotheques MuPDF (x64, Release)
         shell: pwsh
         run: |
+          # CRT statique (/MT) : la DLL ne depend alors d'aucun runtime Visual C++ a installer
+          Get-ChildItem mupdf/platform/win32 -Filter *.vcxproj | ForEach-Object { (Get-Content $_.FullName -Raw) -replace 'MultiThreadedDLL','MultiThreaded' -replace 'MultiThreadedDebugDLL','MultiThreadedDebug' | Set-Content $_.FullName -NoNewline }
           msbuild mupdf/platform/win32/mupdf.sln -t:libmupdf -t:libthirdparty -t:libresources -p:Configuration=Release -p:Platform=x64 -p:PlatformToolset=v143 -p:WholeProgramOptimization=false -m -v:m
           if ($LASTEXITCODE -ne 0) { throw "msbuild mupdf" }
           Get-ChildItem mupdf/platform/win32/x64/Release -Filter *.lib | Select-Object Name, Length
