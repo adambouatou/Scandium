@@ -98,6 +98,6 @@ jobs:
           git config user.name "scandium-ci"
           git config user.email "ci@users.noreply.github.com"
           git add Scandium/MuPdfNative.dll
-          git commit -m "Moteur natif recompile (mingw) : liste d affichage des pages, cache 32 Mo, TrimMemory"
+          git commit -m "Moteur natif recompile (mingw) : liste d affichage + rendu en bandes paralleles, cache 32 Mo, TrimMemory"
           git pull --rebase origin main
           git push origin HEAD:main

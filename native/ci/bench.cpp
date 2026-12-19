@@ -43,7 +43,7 @@ int wmain(int argc, wchar_t** argv)
             if (!ok || !buf) { printf("RENDER FAILED page %d\n", p); return 6; }
             { double pm = PrivMB(); if (pm > peak) peak = pm; }
             t += (double)(b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart; c++;
-            if (pass == 0) for (int y = 0; y < h; y += 7) for (int x = 0; x < w; x += 5) sum = sum * 1099511628211ULL + buf[y * s + x * 4 + 1];
+            if (pass == 0) for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { const uint8_t* q = buf + (size_t)y * s + x * 4; sum = (sum ^ q[0]) * 1099511628211ULL; sum = (sum ^ q[1]) * 1099511628211ULL; sum = (sum ^ q[2]) * 1099511628211ULL; }
             fr(buf);
         }
         printf("pass%d ms_per_tile=%.2f tiles=%d\n", pass, t / c, c);

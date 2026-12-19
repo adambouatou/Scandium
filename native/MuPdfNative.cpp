@@ -62,6 +62,7 @@ struct LinkItem
 };
 
 static const int DL_MAX = 6;
+static const int BAND_CTX = 2;      // contextes supplementaires pour dessiner une grande tuile en plusieurs bandes en parallele (3 fils avec le principal)
 
 struct PdfDoc
 {
@@ -92,7 +93,29 @@ struct PdfDoc
     fz_display_list* dl[DL_MAX];
     int              dlPage[DL_MAX];
     int              dlNext;
+
+    fz_context*      bandCtx[BAND_CTX];   // clones du contexte (cree a la demande), un par fil supplementaire
 };
+
+
+// Verrous de MuPDF (necessaires pour utiliser le meme cache depuis plusieurs fils avec des contextes clones). Partages par tous les documents.
+static CRITICAL_SECTION g_cs[FZ_LOCK_MAX];
+static volatile LONG    g_csInit = 0;
+static void LockFn(void*, int i)   { EnterCriticalSection(&g_cs[i]); }
+static void UnlockFn(void*, int i) { LeaveCriticalSection(&g_cs[i]); }
+static fz_locks_context g_locks = { NULL, LockFn, UnlockFn };
+static int g_cores = 1;
+static void InitLocks()
+{
+    if (InterlockedCompareExchange(&g_csInit, 1, 0) == 0)
+    {
+        for (int i = 0; i < FZ_LOCK_MAX; i++) InitializeCriticalSection(&g_cs[i]);
+        SYSTEM_INFO si; GetSystemInfo(&si);
+        g_cores = (int)si.dwNumberOfProcessors;
+        InterlockedExchange(&g_csInit, 2);
+    }
+    else while (g_csInit != 2) Sleep(0);
+}
 
 // Dernier message d'erreur, propre a chaque thread appelant.
 static thread_local char g_lastError[512] = "";
@@ -144,7 +167,8 @@ API void* OpenDocEx(const wchar_t* path, const char* password, int* status)
     WideCharToMultiByte(CP_UTF8, 0, path, -1, utf8, needed, NULL, NULL);
 
     // Contexte MuPDF avec un cache limite (economie de memoire).
-    fz_context* ctx = fz_new_context(NULL, NULL, STORE_BYTES);
+    InitLocks();
+    fz_context* ctx = fz_new_context(NULL, &g_locks, STORE_BYTES);
     if (!ctx)
     {
         free(utf8);
@@ -334,6 +358,94 @@ static fz_display_list* GetPageList(PdfDoc* d, fz_page* page, int pageIndex)
     return list;
 }
 
+
+// Une bande horizontale de la tuile, dessinee par un fil avec son propre contexte (liste d'affichage partagee : lecture seule).
+struct BandJob
+{
+    fz_context*      ctx;
+    fz_display_list* list;
+    fz_matrix        ctm;       // deja decale pour que la bande commence en y = 0
+    unsigned char*   data;
+    int              w, h, stride, alpha;
+    int              ok;
+};
+
+static DWORD WINAPI BandProc(LPVOID param)
+{
+    BandJob* j = (BandJob*)param;
+    fz_context* c = j->ctx;
+    fz_pixmap* pix = NULL;
+    fz_device* dev = NULL;
+    fz_var(pix); fz_var(dev);
+    j->ok = 0;
+    fz_try(c)
+    {
+        pix = fz_new_pixmap_with_data(c, fz_device_bgr(c), j->w, j->h, NULL, j->alpha, j->stride, j->data);
+        fz_clear_pixmap_with_value(c, pix, 0xff);
+        dev = fz_new_draw_device(c, fz_identity, pix);
+        fz_run_display_list(c, j->list, dev, j->ctm, fz_make_rect(0, 0, (float)j->w, (float)j->h), NULL);
+        fz_close_device(c, dev);
+        j->ok = 1;
+    }
+    fz_always(c)
+    {
+        fz_drop_device(c, dev);
+        fz_drop_pixmap(c, pix);
+    }
+    fz_catch(c) { j->ok = 0; }
+    return 0;
+}
+
+// Dessine le contenu de la liste dans buf (w x h) en plusieurs bandes en parallele. Renvoie 0 si ce n'est pas possible (l'appelant dessine alors seul).
+static int RunListParallel(PdfDoc* d, fz_display_list* list, fz_matrix ctm, unsigned char* buf, int w, int h, int stride, int alpha)
+{
+    double px = (double)w * (double)h;
+    int bands = px >= 1.0e6 ? 3 : (px >= 3.0e5 ? 2 : 1);
+    if (bands > g_cores) bands = g_cores;
+    if (bands > BAND_CTX + 1) bands = BAND_CTX + 1;
+    if (bands < 2 || h < bands * 16) return 0;
+
+    for (int i = 0; i < bands - 1; i++)
+    {
+        if (!d->bandCtx[i])
+        {
+            d->bandCtx[i] = fz_clone_context(d->ctx);
+            if (!d->bandCtx[i]) return 0;
+        }
+    }
+
+    BandJob jobs[BAND_CTX + 1];
+    HANDLE  th[BAND_CTX + 1] = { 0 };
+    int y0 = 0;
+    for (int i = 0; i < bands; i++)
+    {
+        int y1 = (i == bands - 1) ? h : (int)((long long)h * (i + 1) / bands);
+        jobs[i].ctx    = (i == 0) ? d->ctx : d->bandCtx[i - 1];
+        jobs[i].list   = list;
+        jobs[i].ctm    = fz_concat(ctm, fz_translate(0.0f, (float)-y0));
+        jobs[i].data   = buf + (size_t)y0 * (size_t)stride;
+        jobs[i].w      = w;
+        jobs[i].h      = y1 - y0;
+        jobs[i].stride = stride;
+        jobs[i].alpha  = alpha;
+        jobs[i].ok     = 0;
+        y0 = y1;
+    }
+    for (int i = 1; i < bands; i++)
+    {
+        th[i] = CreateThread(NULL, 0, BandProc, &jobs[i], 0, NULL);
+        if (!th[i]) { BandProc(&jobs[i]); }       // pas de fil disponible : cette bande est dessinee ici
+    }
+    BandProc(&jobs[0]);
+    int ok = jobs[0].ok;
+    for (int i = 1; i < bands; i++)
+    {
+        if (th[i]) { WaitForSingleObject(th[i], INFINITE); CloseHandle(th[i]); }
+        ok = ok && jobs[i].ok;
+    }
+    return ok ? 1 : -1;       // -1 : une bande a echoue, l'appelant redessine tout seul
+}
+
 // -----------------------------------------------------------------------------
 //  RenderCore : coeur du rendu, partage par RenderPage et RenderPageDib.
 //
@@ -428,9 +540,24 @@ static int RenderCore(PdfDoc* d, int pageIndex, float sx, float sy, int rotation
         // Fond blanc opaque (255 sur tous les canaux, alpha compris).
         fz_clear_pixmap_with_value(ctx, pix, 0xff);
 
+        fz_display_list* list = GetPageList(d, page, pageIndex);
+        int par = 0;
+        if (list) par = RunListParallel(d, list, ctm, buf, w, h, stride, withAlpha ? 1 : 0);
+        if (par == 1)
+        {
+            // Contenu deja dessine par bandes : il ne reste que les annotations / formulaires, dessines en direct sur le pixmap complet.
+            dev = fz_new_draw_device(ctx, fz_identity, pix);
+            if (!d->hideAnnots)
+            {
+                fz_run_page_annots(ctx, page, dev, ctm, NULL);
+                fz_run_page_widgets(ctx, page, dev, ctm, NULL);
+            }
+        }
+        else
+        {
+        if (par == -1) fz_clear_pixmap_with_value(ctx, pix, 0xff);
         // Device de dessin : MuPDF "peint" la page dans le pixmap.
         dev = fz_new_draw_device(ctx, fz_identity, pix);
-        fz_display_list* list = GetPageList(d, page, pageIndex);
         if (list)
         {
             // Contenu depuis la liste d'affichage (pas de relecture du PDF), puis annotations / formulaires dessines en direct (ils peuvent changer).
@@ -443,6 +570,7 @@ static int RenderCore(PdfDoc* d, int pageIndex, float sx, float sy, int rotation
         }
         else if (d->hideAnnots) fz_run_page_contents(ctx, page, dev, ctm, NULL);
         else                    fz_run_page(ctx, page, dev, ctm, NULL);
+        }
         fz_close_device(ctx, dev);
 
         // Couleurs du document : 1 = inversees (lecture de nuit), 2 = sepia.
@@ -2031,6 +2159,7 @@ API void CloseDoc(void* handle)
     free(d->links);
 
     DropDisplayLists(d);
+    for (int i = 0; i < BAND_CTX; i++) if (d->bandCtx[i]) fz_drop_context(d->bandCtx[i]);
     fz_drop_stext_page(d->ctx, d->stext);
     fz_drop_document(d->ctx, d->doc);
     fz_drop_context(d->ctx);
