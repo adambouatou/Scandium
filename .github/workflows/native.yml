@@ -65,7 +65,11 @@ jobs:
           "ancien: $co ms/tuile, nouveau: $cn ms/tuile; checksum ancien/nouveau: $(Sum $o) / $(Sum $n)"
           $hasTrim = -not (($n -join "`n") -match "NO_TRIM_EXPORT")
           # La DLL est remplacee si elle dessine pareil, possede TrimMemory (memoire) et n'est pas nettement plus lente
-          $faster = $ok -and $same -and $hasTrim -and $co -gt 0 -and $cn -gt 0 -and ($cn -le $co * 1.15)
+          function Peak($t) { [double](([regex]::Match(($t -join "`n"), 'private_mb_peak=([\d.]+)')).Groups[1].Value) }
+          $po = Peak $o; $pn = Peak $n
+          "memoire privee au pic : ancien $po Mo, nouveau $pn Mo"
+          $mem = $pn -le $po + 8
+          $faster = $mem -and $ok -and $same -and $hasTrim -and $co -gt 0 -and $cn -gt 0 -and ($cn -le $co * 1.15)
           "replace=$($faster)" 
           "replace=$($faster -and $true)" >> $env:GITHUB_OUTPUT
           "same=$same" >> $env:GITHUB_OUTPUT

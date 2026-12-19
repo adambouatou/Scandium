@@ -23,9 +23,12 @@ int wmain(int argc, wchar_t** argv)
     auto cl = (CloseFn)GetProcAddress(m, "CloseDoc");
     if (!open || !cnt || !rr || !fr || !cl) { printf("EXPORTS MISSING\n"); return 4; }
     auto trim = (TrimFn)GetProcAddress(m, "TrimMemory");
+    printf("private_mb_after_load=%.1f\n", PrivMB());
     void* d = open(argv[2]);
+    printf("private_mb_after_open=%.1f\n", PrivMB());
     if (!d) { printf("OPEN FAILED\n"); return 5; }
     int n = cnt(d);
+    double peak = 0;
     uint64_t sum = 0; double total = 0; int tiles = 0;
     LARGE_INTEGER f, a, b; QueryPerformanceFrequency(&f);
     for (int pass = 0; pass < 2; pass++)            // passe 0 : a froid, passe 1 : cache MuPDF chaud
@@ -38,6 +41,7 @@ int wmain(int argc, wchar_t** argv)
             int ok = rr(d, p, 2.0f, 2.0f, 0, 0, 0, 1920, 1080, 0, &buf, &w, &h, &s);
             QueryPerformanceCounter(&b);
             if (!ok || !buf) { printf("RENDER FAILED page %d\n", p); return 6; }
+            { double pm = PrivMB(); if (pm > peak) peak = pm; }
             t += (double)(b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart; c++;
             if (pass == 0) for (int y = 0; y < h; y += 7) for (int x = 0; x < w; x += 5) sum = sum * 1099511628211ULL + buf[y * s + x * 4 + 1];
             fr(buf);
@@ -45,6 +49,7 @@ int wmain(int argc, wchar_t** argv)
         printf("pass%d ms_per_tile=%.2f tiles=%d\n", pass, t / c, c);
         if (pass == 0) { total = t; tiles = c; printf("private_mb_after_pass0=%.1f\n", PrivMB()); if (trim) { trim(d); printf("private_mb_after_trim=%.1f\n", PrivMB()); } else printf("NO_TRIM_EXPORT\n"); }
     }
+    printf("private_mb_peak=%.1f\n", peak);
     printf("cold_ms_per_tile=%.2f checksum=%llu pages=%d\n", total / tiles, (unsigned long long)sum, n);
     cl(d);
     return 0;
