@@ -18,6 +18,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -54,7 +56,9 @@ jobs:
         run: |
           pip install pymupdf | Out-Null
           python native/ci/make_testpdf.py test.pdf
-          Copy-Item Scandium/MuPdfNative.dll out/old.dll
+          # Reference : la DLL compilee avec mingw (derniere version avant le moteur MSVC), pas celle qui est peut-etre deja remplacee dans le depot
+          git show 3a17caf:Scandium/MuPdfNative.dll > out/old.dll
+          if ((Get-Item out/old.dll).Length -lt 1000000) { throw 'DLL de reference introuvable' }
           Write-Host "== ancienne DLL"; $o = & out/bench.exe (Resolve-Path out/old.dll) (Resolve-Path test.pdf); $o
           Write-Host "== nouvelle DLL";  $n = & out/bench.exe (Resolve-Path out/MuPdfNative.dll) (Resolve-Path test.pdf); $n
           $ok = $LASTEXITCODE -eq 0
