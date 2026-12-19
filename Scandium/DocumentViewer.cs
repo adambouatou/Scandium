@@ -641,6 +641,13 @@ internal sealed partial class DocumentViewer
         };
     }
 
+    /// <summary>Distance (au dela de l'ecran) a partir de laquelle une tuile en attente est abandonnee : au-dela de la reserve d'avance (0,6 hauteur / 0,25 largeur).</summary>
+    private static double FarLimit(DocumentTab tab)
+    {
+        PageLayout? l = tab.Layout;
+        return l == null ? 1e9 : Math.Max(l.Viewport.H, l.Viewport.W * 0.3);
+    }
+
     private async Task RenderTileAsync(DocumentTab tab, PageView v, Tile t, int version, PdfDocument doc, int pageIndex, float scale,
                                        int rot, int flags, int x0, int y0, int x1, int y1, double nW, double nH)
     {
@@ -649,16 +656,23 @@ internal sealed partial class DocumentViewer
         long requested = Perf.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         try
         {
-            Func<bool> wanted = () => !v.Removed && !t.Removed && Volatile.Read(ref t.Version) == version;
-            frame = await doc.RenderRegionAsync(pageIndex, scale, rot, x0, y0, x1, y1, flags, wanted, false, ViewPriority(tab, v.No, nW, nH, x0, y0, x1, y1));
+            Func<double> prio = ViewPriority(tab, v.No, nW, nH, x0, y0, x1, y1);
+            // Une tuile que le lecteur a deja depassee (defilement rapide, saut de page) est abandonnee AU MOMENT ou le fil de rendu la prendrait :
+            // sinon la file dessinait des dizaines de tuiles devenues inutiles et celles qu'on regarde attendaient derriere. Si la tuile redevient utile,
+            // le prochain rafraichissement la redemande.
+            Func<bool> wanted = () => !v.Removed && !t.Removed && Volatile.Read(ref t.Version) == version
+                                      && prio() <= 1000 + FarLimit(tab);
+            frame = await doc.RenderRegionAsync(pageIndex, scale, rot, x0, y0, x1, y1, flags, wanted, false, prio);
             if (frame == null || t.Removed || v.Removed || t.Version != version || _tab != tab) return;
             var k = v.Key;
             if (Math.Abs(k.Scale - scale) > 1e-6 || k.Rot != rot || k.Flags != flags) return;       // zoom / rotation changés entre-temps
 
             PageInfo p = tab.Layout.Page(v.No);
             double kx = p.Pos.W / nW, ky = p.Pos.H / nH;
+            long c0 = requested != 0 ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             WriteableBitmap? bmp = TakeTileBitmap(frame.Width, frame.Height);
             CopyToBitmap(frame, ref bmp);
+            if (c0 != 0) Perf.Log($"tuile page {v.No} : retour vers l'interface {Perf.Ms(requested, c0)} ms apres la demande, copie {Perf.Ms(c0, System.Diagnostics.Stopwatch.GetTimestamp())} ms");
             t.Bmp = bmp;
             t.Img.Source = bmp;
             Canvas.SetLeft(t.Img, x0 * kx);
