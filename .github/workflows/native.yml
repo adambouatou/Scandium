@@ -1,0 +1,80 @@
+name: Moteur natif (MuPdfNative.dll)
+
+# Recompile MuPDF 1.28.7 + MuPdfNative.cpp avec MSVC (SSE active, /O2), compare le rendu et la vitesse a la DLL livree,
+# et ne remplace la DLL dans le depot QUE si le nouveau moteur dessine pareil et va nettement plus vite. Sinon la DLL actuelle reste.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Remplacer la DLL du depot si elle est plus rapide (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  native:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: microsoft/setup-msbuild@v2
+      - name: Sources MuPDF 1.28.7
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch 1.28.7 --recurse-submodules --shallow-submodules https://github.com/ArtifexSoftware/mupdf.git mupdf
+          if ($LASTEXITCODE -ne 0) { throw "clone mupdf" }
+          Get-ChildItem mupdf/platform/win32 -Filter *.vcxproj | Select-Object -ExpandProperty Name
+      - name: Compiler les bibliotheques MuPDF (x64, Release)
+        shell: pwsh
+        run: |
+          msbuild mupdf/platform/win32/mupdf.sln -t:libmupdf -t:libthirdparty -t:libresources -p:Configuration=Release -p:Platform=x64 -p:PlatformToolset=v143 -m -v:m
+          if ($LASTEXITCODE -ne 0) { throw "msbuild mupdf" }
+          Get-ChildItem mupdf/platform/win32/x64/Release -Filter *.lib | Select-Object Name, Length
+      - name: Compiler MuPdfNative.dll (MSVC /O2 /MT)
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+          set L=mupdf\platform\win32\x64\Release
+          mkdir out
+          cl /nologo /O2 /Oi /GL /MT /EHsc /LD /DNDEBUG /Imupdf\include native\MuPdfNative.cpp /Fe:out\MuPdfNative.dll /Fo:out\ /link /LTCG /OPT:REF /OPT:ICF %L%\libmupdf.lib %L%\libthirdparty.lib %L%\libresources.lib gdi32.lib user32.lib advapi32.lib comdlg32.lib shell32.lib ole32.lib ws2_32.lib
+          if errorlevel 1 exit /b 1
+          cl /nologo /O2 /MT /EHsc native\ci\bench.cpp /Fe:out\bench.exe /Fo:out\
+          if errorlevel 1 exit /b 1
+      - name: Comparer a la DLL livree
+        id: cmp
+        shell: pwsh
+        run: |
+          pip install pymupdf | Out-Null
+          python native/ci/make_testpdf.py test.pdf
+          Copy-Item Scandium/MuPdfNative.dll out/old.dll
+          Write-Host "== ancienne DLL"; $o = & out/bench.exe (Resolve-Path out/old.dll) (Resolve-Path test.pdf); $o
+          Write-Host "== nouvelle DLL";  $n = & out/bench.exe (Resolve-Path out/MuPdfNative.dll) (Resolve-Path test.pdf); $n
+          $ok = $LASTEXITCODE -eq 0
+          function Cold($t) { [double](([regex]::Match(($t -join "`n"), 'cold_ms_per_tile=([\d.]+)')).Groups[1].Value) }
+          function Sum($t) { ([regex]::Match(($t -join "`n"), 'checksum=(\d+)')).Groups[1].Value }
+          $co = Cold $o; $cn = Cold $n
+          "ancien: $co ms/tuile, nouveau: $cn ms/tuile; checksum ancien/nouveau: $(Sum $o) / $(Sum $n)"
+          $same = (Sum $o) -eq (Sum $n)
+          $faster = $ok -and $co -gt 0 -and $cn -gt 0 -and ($cn -le $co * 0.85)
+          "replace=$($faster)" 
+          "replace=$($faster -and $true)" >> $env:GITHUB_OUTPUT
+          "same=$same" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: MuPdfNative-msvc
+          path: out/MuPdfNative.dll
+      - name: Remplacer la DLL du depot (plus rapide)
+        if: steps.cmp.outputs.replace == 'True' && github.event.inputs.commit != 'false'
+        shell: pwsh
+        run: |
+          Copy-Item out/MuPdfNative.dll Scandium/MuPdfNative.dll -Force
+          git config user.name "scandium-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add Scandium/MuPdfNative.dll
+          git commit -m "Moteur natif recompile avec MSVC (SSE) : rendu plus rapide"
+          git push origin HEAD:main

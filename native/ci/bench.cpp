@@ -1,0 +1,47 @@
+// Banc d'essai du moteur : charge une DLL MuPdfNative, rend toutes les pages d'un PDF (tuiles 1920x1080 a 150 %) et affiche
+// le temps moyen par tuile + une somme de controle de l'image (pour verifier que deux DLL dessinent la meme chose).
+#include <windows.h>
+#include <stdio.h>
+#include <stdint.h>
+typedef void* (*OpenDocFn)(const wchar_t*);
+typedef int   (*CountFn)(void*);
+typedef int   (*RenderFn)(void*, int, float, float, int, int, int, int, int, int, uint8_t**, int*, int*, int*);
+typedef void  (*FreeFn)(uint8_t*);
+typedef void  (*CloseFn)(void*);
+int wmain(int argc, wchar_t** argv)
+{
+    if (argc < 3) return 2;
+    HMODULE m = LoadLibraryW(argv[1]);
+    if (!m) { printf("LOAD FAILED %lu\n", GetLastError()); return 3; }
+    auto open = (OpenDocFn)GetProcAddress(m, "OpenDoc");
+    auto cnt = (CountFn)GetProcAddress(m, "GetPageCount");
+    auto rr = (RenderFn)GetProcAddress(m, "RenderRegion");
+    auto fr = (FreeFn)GetProcAddress(m, "FreeBuffer");
+    auto cl = (CloseFn)GetProcAddress(m, "CloseDoc");
+    if (!open || !cnt || !rr || !fr || !cl) { printf("EXPORTS MISSING\n"); return 4; }
+    void* d = open(argv[2]);
+    if (!d) { printf("OPEN FAILED\n"); return 5; }
+    int n = cnt(d);
+    uint64_t sum = 0; double total = 0; int tiles = 0;
+    LARGE_INTEGER f, a, b; QueryPerformanceFrequency(&f);
+    for (int pass = 0; pass < 2; pass++)            // passe 0 : a froid, passe 1 : cache MuPDF chaud
+    {
+        double t = 0; int c = 0;
+        for (int p = 0; p < n; p++)
+        {
+            uint8_t* buf = 0; int w = 0, h = 0, s = 0;
+            QueryPerformanceCounter(&a);
+            int ok = rr(d, p, 2.0f, 2.0f, 0, 0, 0, 1920, 1080, 0, &buf, &w, &h, &s);
+            QueryPerformanceCounter(&b);
+            if (!ok || !buf) { printf("RENDER FAILED page %d\n", p); return 6; }
+            t += (double)(b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart; c++;
+            if (pass == 0) for (int y = 0; y < h; y += 7) for (int x = 0; x < w; x += 5) sum = sum * 1099511628211ULL + buf[y * s + x * 4 + 1];
+            fr(buf);
+        }
+        printf("pass%d ms_per_tile=%.2f tiles=%d\n", pass, t / c, c);
+        if (pass == 0) { total = t; tiles = c; }
+    }
+    printf("cold_ms_per_tile=%.2f checksum=%llu pages=%d\n", total / tiles, (unsigned long long)sum, n);
+    cl(d);
+    return 0;
+}
