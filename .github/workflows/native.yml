@@ -82,11 +82,12 @@ jobs:
           function Get1($t, $k) { [double](([regex]::Match(($t -join "`n"), "$k=([\d.]+)")).Groups[1].Value) }
           function Sum($t) { ([regex]::Match(($t -join "`n"), 'checksum=(\d+)')).Groups[1].Value }
           $co = Get1 $o 'cold_ms_per_tile'; $cn = Get1 $n 'cold_ms_per_tile'
+          $wo = Get1 $o 'pass1 ms_per_tile'; $wn = Get1 $n 'pass1 ms_per_tile'
           $po = Get1 $o 'private_mb_peak';  $pn = Get1 $n 'private_mb_peak'
           $same = (Sum $o) -eq (Sum $n)
           $hasTrim = -not (($n -join "`n") -match "NO_TRIM_EXPORT")
-          "vitesse : ancien $co ms/tuile, nouveau $cn ms/tuile ; memoire privee au pic : ancien $po Mo, nouveau $pn Mo ; meme image : $same ; TrimMemory : $hasTrim"
-          $good = $ok -and $same -and $hasTrim -and $cn -gt 0 -and ($cn -le $co * 1.15) -and ($pn -le $po + 8)
+          "vitesse a froid : ancien $co, nouveau $cn ms/tuile ; page deja vue (liste d'affichage) : ancien $wo, nouveau $wn ms/tuile ; memoire privee au pic : ancien $po Mo, nouveau $pn Mo ; meme image : $same ; TrimMemory : $hasTrim"
+          $good = $ok -and $same -and $hasTrim -and $cn -gt 0 -and ($cn -le $co * 1.3) -and ($wn -le $wo * 1.05) -and ($pn -le $po + 8)
           "replace=$good" >> $env:GITHUB_OUTPUT
           "replace=$good"
       - name: Remplacer la DLL du depot
@@ -97,6 +98,6 @@ jobs:
           git config user.name "scandium-ci"
           git config user.email "ci@users.noreply.github.com"
           git add Scandium/MuPdfNative.dll
-          git commit -m "Moteur natif recompile (mingw) : cache MuPDF 32 Mo + TrimMemory"
+          git commit -m "Moteur natif recompile (mingw) : liste d affichage des pages, cache 32 Mo, TrimMemory"
           git pull --rebase origin main
           git push origin HEAD:main

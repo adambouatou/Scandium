@@ -61,6 +61,8 @@ struct LinkItem
     float   x, y;       // position cible sur la page (points)
 };
 
+static const int DL_MAX = 6;
+
 struct PdfDoc
 {
     fz_context*  ctx;
@@ -84,6 +86,12 @@ struct PdfDoc
     fz_rect        linksBounds;
 
     int            hideAnnots;   // 1 = ne pas dessiner les annotations (menu "Masquer les annotations")
+
+    // Pages deja interpretees (liste d'affichage du CONTENU de la page, sans annotations) : redessiner une page (aperçu puis tuiles, tuiles voisines,
+    // changement de zoom) ne relit plus le PDF. Peu d'entrees : la memoire reste faible.
+    fz_display_list* dl[DL_MAX];
+    int              dlPage[DL_MAX];
+    int              dlNext;
 };
 
 // Dernier message d'erreur, propre a chaque thread appelant.
@@ -294,6 +302,38 @@ static void ComputeTransform(fz_context* ctx, fz_page* page, float sx, float sy,
     ComputeTransformFromRect(fz_bound_page(ctx, page), sx, sy, rotation, outCtm, outBbox);
 }
 
+
+// Vide les listes d'affichage (changement de mise en page, fermeture, TrimMemory).
+static void DropDisplayLists(PdfDoc* d)
+{
+    for (int i = 0; i < DL_MAX; i++)
+    {
+        if (d->dl[i]) { fz_drop_display_list(d->ctx, d->dl[i]); d->dl[i] = NULL; }
+        d->dlPage[i] = -1;
+    }
+    d->dlNext = 0;
+}
+
+// Liste d'affichage du contenu d'une page : prise dans le cache, sinon construite (et gardee). NULL si impossible : l'appelant dessine alors directement.
+static fz_display_list* GetPageList(PdfDoc* d, fz_page* page, int pageIndex)
+{
+    for (int i = 0; i < DL_MAX; i++)
+        if (d->dl[i] && d->dlPage[i] == pageIndex) return d->dl[i];
+
+    fz_context* ctx = d->ctx;
+    fz_display_list* list = NULL;
+    fz_try(ctx) { list = fz_new_display_list_from_page_contents(ctx, page); }
+    fz_catch(ctx) { list = NULL; }
+    if (!list) return NULL;
+
+    int slot = d->dlNext;
+    d->dlNext = (d->dlNext + 1) % DL_MAX;
+    if (d->dl[slot]) fz_drop_display_list(ctx, d->dl[slot]);
+    d->dl[slot] = list;
+    d->dlPage[slot] = pageIndex;
+    return list;
+}
+
 // -----------------------------------------------------------------------------
 //  RenderCore : coeur du rendu, partage par RenderPage et RenderPageDib.
 //
@@ -390,8 +430,19 @@ static int RenderCore(PdfDoc* d, int pageIndex, float sx, float sy, int rotation
 
         // Device de dessin : MuPDF "peint" la page dans le pixmap.
         dev = fz_new_draw_device(ctx, fz_identity, pix);
-        if (d->hideAnnots) fz_run_page_contents(ctx, page, dev, ctm, NULL);
-        else               fz_run_page(ctx, page, dev, ctm, NULL);
+        fz_display_list* list = GetPageList(d, page, pageIndex);
+        if (list)
+        {
+            // Contenu depuis la liste d'affichage (pas de relecture du PDF), puis annotations / formulaires dessines en direct (ils peuvent changer).
+            fz_run_display_list(ctx, list, dev, ctm, fz_make_rect(0, 0, (float)w, (float)h), NULL);
+            if (!d->hideAnnots)
+            {
+                fz_run_page_annots(ctx, page, dev, ctm, NULL);
+                fz_run_page_widgets(ctx, page, dev, ctm, NULL);
+            }
+        }
+        else if (d->hideAnnots) fz_run_page_contents(ctx, page, dev, ctm, NULL);
+        else                    fz_run_page(ctx, page, dev, ctm, NULL);
         fz_close_device(ctx, dev);
 
         // Couleurs du document : 1 = inversees (lecture de nuit), 2 = sepia.
@@ -965,6 +1016,7 @@ API int RelayoutDoc(void* handle, float width, float height, float em)
         for (int i = 0; i < d->outlineCount; i++) free(d->outline[i].title);
         free(d->outline);
         d->outline = NULL; d->outlineCount = 0; d->outlineCap = 0; d->outlineBuilt = 0;
+        DropDisplayLists(d);
         d->pageCount = count;
     }
     fz_catch(ctx)
@@ -1952,6 +2004,7 @@ API void TrimMemory(void* handle)
     if (!d || !d->ctx) return;
     fz_try(d->ctx)
     {
+        DropDisplayLists(d);
         fz_empty_store(d->ctx);
         fz_purge_glyph_cache(d->ctx);
     }
@@ -1977,6 +2030,7 @@ API void CloseDoc(void* handle)
         free(d->links[i].uri);
     free(d->links);
 
+    DropDisplayLists(d);
     fz_drop_stext_page(d->ctx, d->stext);
     fz_drop_document(d->ctx, d->doc);
     fz_drop_context(d->ctx);
