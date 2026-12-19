@@ -43,7 +43,7 @@ internal sealed partial class DocumentViewer
     private readonly DispatcherQueue _dispatcher;
     private readonly Dictionary<int, PageView> _views = new();
     private readonly DispatcherQueueTimer _autoScrollTimer;
-    private readonly DispatcherQueueTimer _engineTimer;     // 15 s sans affichage : on vide aussi le cache du moteur (images decodees, polices)
+    private readonly DispatcherQueueTimer _engineTimer;     // 8 s sans affichage : on vide aussi le cache du moteur (images decodees, polices)
     private readonly DispatcherQueueTimer _memLogTimer;     // journal de performance : memoire toutes les 2 s
     private readonly DispatcherQueueTimer _idleTimer;       // 3 s sans affichage : on rend a Windows la memoire des reserves
 
@@ -106,7 +106,7 @@ internal sealed partial class DocumentViewer
         _idleTimer.IsRepeating = false;
         _idleTimer.Tick += (_, _) => ReleaseIdleMemory();
         _engineTimer = dispatcher.CreateTimer();
-        _engineTimer.Interval = TimeSpan.FromSeconds(15);
+        _engineTimer.Interval = TimeSpan.FromSeconds(8);
         _engineTimer.IsRepeating = false;
         _engineTimer.Tick += (_, _) => TrimEngine();
         _memLogTimer = dispatcher.CreateTimer();
@@ -370,8 +370,8 @@ internal sealed partial class DocumentViewer
     /// <summary>Plus rien ne bouge : les bitmaps de tuiles gardes pour reutilisation sont liberes (ils pesaient plusieurs dizaines de Mo pour rien).</summary>
     private void ReleaseIdleMemory()
     {
-        // On garde 3 bitmaps : le premier defilement apres une pause ne doit pas devoir en creer (allouer 8 Mo de bitmap = retard visible).
-        int keep = 3;
+        // On en garde 1 : le premier defilement apres une pause n'en cree qu'un (les autres viennent de la reserve de lecture).
+        int keep = 1;
         foreach (var key in _tilePool.Keys.ToList())
         {
             Stack<WriteableBitmap> st = _tilePool[key];
@@ -526,6 +526,7 @@ internal sealed partial class DocumentViewer
     private static readonly int TileH = Math.Clamp(GetSystemMetrics(1 /* SM_CYSCREEN */), 480, 1152);
     private readonly Dictionary<(int W, int H), Stack<WriteableBitmap>> _tilePool = new();
     private int _tilePoolCount;
+    private const int PoolMax = 4;      // bitmaps de tuiles gardes pour reutilisation (7 Mo chacun a 1640x1152) : 4 suffisent a suivre un defilement, 8 etaient de la memoire dormante
 
     private WriteableBitmap? TakeTileBitmap(int w, int h)
     {
@@ -545,7 +546,7 @@ internal sealed partial class DocumentViewer
     /// <summary>Remet un bitmap de tuile dans la reserve (8 au plus pendant la lecture, 3 apres 3 s d'inactivite) : le reutiliser evite d'allouer / liberer des millions d'octets a chaque tuile (memoire qui monte et descend).</summary>
     private void RecycleBitmap(WriteableBitmap? bmp)
     {
-        if (bmp == null || _tilePoolCount >= 8) return;
+        if (bmp == null || _tilePoolCount >= PoolMax) return;
         var key = (bmp.PixelWidth, bmp.PixelHeight);
         if (!_tilePool.TryGetValue(key, out Stack<WriteableBitmap>? st)) _tilePool[key] = st = new Stack<WriteableBitmap>();
         st.Push(bmp);

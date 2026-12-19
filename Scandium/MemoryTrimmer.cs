@@ -15,11 +15,11 @@ internal static class MemoryTrimmer
     // un bitmap abandonne n'est libere qu'au prochain passage du ramasse-miettes, qui peut tarder tres longtemps (le tas gere est minuscule).
     // Resultat : la memoire monte pendant la lecture, puis retombe d'un coup. On declenche donc nous-memes un nettoyage, en arriere-plan,
     // des qu'une quantite raisonnable de bitmaps a ete creee (NoteBitmap), et apres une pause (Trim).
-    private const long BudgetBytes = 64L * 1024 * 1024;
+    private const long BudgetBytes = 24L * 1024 * 1024;
     private static long _sinceCollect;
     private static int _running;
 
-    /// <summary>A appeler a chaque creation d'un bitmap : declenche un nettoyage quand 64 Mo de bitmaps ont ete crees depuis le dernier.</summary>
+    /// <summary>A appeler a chaque creation d'un bitmap : declenche un nettoyage quand 24 Mo de bitmaps ont ete crees depuis le dernier.</summary>
     public static void NoteBitmap(int width, int height)
     {
         if (System.Threading.Interlocked.Add(ref _sinceCollect, (long)width * height * 4) < BudgetBytes) return;

@@ -36,7 +36,7 @@
 #define API extern "C" __declspec(dllexport)
 
 // Garde-fous : evite d'allouer un buffer demesure (zoom extreme, page geante).
-static const int    STORE_BYTES   = 64 * 1024 * 1024;    // cache MuPDF par document : 64 Mo (256 Mo auparavant : trop de memoire residente ; TrimMemory le vide en plus apres une pause)
+static const int    STORE_BYTES   = 32 * 1024 * 1024;    // cache MuPDF par document : 32 Mo (256 Mo auparavant : trop de memoire residente ; TrimMemory le vide en plus apres une pause)
 static const int    MAX_DIMENSION = 16384;               // pixels par cote
 static const double MAX_PIXELS    = 64.0 * 1024 * 1024;  // 64 millions de pixels
 
