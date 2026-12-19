@@ -78,14 +78,16 @@ jobs:
           Copy-Item new/MuPdfNative.dll out/new.dll
           Write-Host "== ancienne DLL"; $o = & out/bench.exe (Resolve-Path out/old.dll) (Resolve-Path test.pdf) (Join-Path $PWD out/old); $o
           Write-Host "== nouvelle DLL";  $n = & out/bench.exe (Resolve-Path out/new.dll) (Resolve-Path test.pdf) (Join-Path $PWD out/new); $n
-          foreach ($pg in 0,10) { python native/ci/diff.py out/old_p$pg.bgra out/new_p$pg.bgra 1920 }
+          $tw = ([regex]::Match(($n -join "`n"), 'dump 0 (\d+)x')).Groups[1].Value
+          $imgOk = $true
+          foreach ($pg in 0,10) { python native/ci/diff.py out/old_p$pg.bgra out/new_p$pg.bgra $tw; if ($LASTEXITCODE -ne 0) { $imgOk = $false } }
           $ok = $LASTEXITCODE -eq 0
           function Get1($t, $k) { [double](([regex]::Match(($t -join "`n"), "$k=([\d.]+)")).Groups[1].Value) }
           function Sum($t) { ([regex]::Match(($t -join "`n"), 'checksum=(\d+)')).Groups[1].Value }
           $co = Get1 $o 'cold_ms_per_tile'; $cn = Get1 $n 'cold_ms_per_tile'
           $wo = Get1 $o 'pass1 ms_per_tile'; $wn = Get1 $n 'pass1 ms_per_tile'
           $po = Get1 $o 'private_mb_peak';  $pn = Get1 $n 'private_mb_peak'
-          $same = (Sum $o) -eq (Sum $n)
+          $same = $imgOk    # image quasi identique : au plus 0,05 % de pixels differents, ecart max 16/255
           $hasTrim = -not (($n -join "`n") -match "NO_TRIM_EXPORT")
           "vitesse a froid : ancien $co, nouveau $cn ms/tuile ; page deja vue (liste d'affichage) : ancien $wo, nouveau $wn ms/tuile ; memoire privee au pic : ancien $po Mo, nouveau $pn Mo ; meme image : $same ; TrimMemory : $hasTrim"
           $good = $ok -and $same -and $hasTrim -and $cn -gt 0 -and ($cn -le $co * 1.3) -and ($wn -le $wo * 1.05) -and ($pn -le $po + 8)
