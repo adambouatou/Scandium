@@ -28,6 +28,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <math.h>
+#include <malloc.h>
 #include <time.h>
 
 #include <mupdf/fitz.h>
@@ -35,7 +36,7 @@
 #define API extern "C" __declspec(dllexport)
 
 // Garde-fous : evite d'allouer un buffer demesure (zoom extreme, page geante).
-static const int    STORE_BYTES   = 256 * 1024 * 1024;   // cache MuPDF par document : 256 Mo (comme SumatraPDF, FZ_STORE_DEFAULT)
+static const int    STORE_BYTES   = 64 * 1024 * 1024;    // cache MuPDF par document : 64 Mo (256 Mo auparavant : trop de memoire residente ; TrimMemory le vide en plus apres une pause)
 static const int    MAX_DIMENSION = 16384;               // pixels par cote
 static const double MAX_PIXELS    = 64.0 * 1024 * 1024;  // 64 millions de pixels
 
@@ -1939,6 +1940,25 @@ API int DocSave(void* handle, const wchar_t* pathW, int incremental)
 API void FreeBuffer(uint8_t* buffer)
 {
     free(buffer);
+}
+
+// -----------------------------------------------------------------------------
+//  TrimMemory : vide le cache MuPDF du document (images decodees, polices, glyphes) et rend le tas au systeme.
+//  A appeler quand on ne lit plus (le cache se reconstruit tout seul au rendu suivant). L'appelant garantit qu'aucun autre appel n'est en cours.
+// -----------------------------------------------------------------------------
+API void TrimMemory(void* handle)
+{
+    PdfDoc* d = (PdfDoc*)handle;
+    if (!d || !d->ctx) return;
+    fz_try(d->ctx)
+    {
+        fz_empty_store(d->ctx);
+        fz_purge_glyph_cache(d->ctx);
+    }
+    fz_catch(d->ctx) {}
+#ifdef _WIN32
+    _heapmin();
+#endif
 }
 
 // -----------------------------------------------------------------------------

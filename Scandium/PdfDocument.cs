@@ -102,6 +102,9 @@ internal static partial class MuPdfNative
     public static extern void CloseDoc(IntPtr doc);
 
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void TrimMemory(IntPtr doc);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern IntPtr GetLastErrorText();
 
     /// <summary>Lit le dernier message d'erreur de la DLL (texte UTF-8).</summary>
@@ -186,6 +189,24 @@ internal sealed partial class PdfDocument : IDisposable
 {
     private IntPtr _handle;
     private readonly object _sync = new();
+    private static bool _noTrimExport;      // la DLL livree ne possede pas TrimMemory (ancienne version) : on n'insiste pas
+
+    /// <summary>Vide le cache du moteur (images decodees, polices) et rend la memoire a Windows. A appeler apres une pause de lecture : il se reconstruit au rendu suivant.</summary>
+    public void TrimEngineMemory()
+    {
+        if (_noTrimExport) return;
+        try
+        {
+            lock (_sync)
+            {
+                if (_handle == IntPtr.Zero) return;
+                MuPdfNative.TrimMemory(_handle);
+            }
+        }
+        catch (EntryPointNotFoundException) { _noTrimExport = true; }
+        catch (DllNotFoundException) { _noTrimExport = true; }
+        catch (Exception) { }
+    }
 
     public int PageCount { get; private set; }
     public string FilePath { get; }

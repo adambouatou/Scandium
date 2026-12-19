@@ -8,6 +8,9 @@ typedef int   (*CountFn)(void*);
 typedef int   (*RenderFn)(void*, int, float, float, int, int, int, int, int, int, uint8_t**, int*, int*, int*);
 typedef void  (*FreeFn)(uint8_t*);
 typedef void  (*CloseFn)(void*);
+typedef void  (*TrimFn)(void*);
+#include <psapi.h>
+static double PrivMB(){ PROCESS_MEMORY_COUNTERS_EX c; GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS*)&c, sizeof(c)); return c.PrivateUsage/1048576.0; }
 int wmain(int argc, wchar_t** argv)
 {
     if (argc < 3) return 2;
@@ -19,6 +22,7 @@ int wmain(int argc, wchar_t** argv)
     auto fr = (FreeFn)GetProcAddress(m, "FreeBuffer");
     auto cl = (CloseFn)GetProcAddress(m, "CloseDoc");
     if (!open || !cnt || !rr || !fr || !cl) { printf("EXPORTS MISSING\n"); return 4; }
+    auto trim = (TrimFn)GetProcAddress(m, "TrimMemory");
     void* d = open(argv[2]);
     if (!d) { printf("OPEN FAILED\n"); return 5; }
     int n = cnt(d);
@@ -39,7 +43,7 @@ int wmain(int argc, wchar_t** argv)
             fr(buf);
         }
         printf("pass%d ms_per_tile=%.2f tiles=%d\n", pass, t / c, c);
-        if (pass == 0) { total = t; tiles = c; }
+        if (pass == 0) { total = t; tiles = c; printf("private_mb_after_pass0=%.1f\n", PrivMB()); if (trim) { trim(d); printf("private_mb_after_trim=%.1f\n", PrivMB()); } else printf("NO_TRIM_EXPORT\n"); }
     }
     printf("cold_ms_per_tile=%.2f checksum=%llu pages=%d\n", total / tiles, (unsigned long long)sum, n);
     cl(d);

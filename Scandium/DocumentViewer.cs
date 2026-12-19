@@ -43,6 +43,8 @@ internal sealed partial class DocumentViewer
     private readonly DispatcherQueue _dispatcher;
     private readonly Dictionary<int, PageView> _views = new();
     private readonly DispatcherQueueTimer _autoScrollTimer;
+    private readonly DispatcherQueueTimer _engineTimer;     // 15 s sans affichage : on vide aussi le cache du moteur (images decodees, polices)
+    private readonly DispatcherQueueTimer _memLogTimer;     // journal de performance : memoire toutes les 2 s
     private readonly DispatcherQueueTimer _idleTimer;       // 3 s sans affichage : on rend a Windows la memoire des reserves
 
     private DocumentTab? _tab;
@@ -103,6 +105,36 @@ internal sealed partial class DocumentViewer
         _idleTimer.Interval = TimeSpan.FromSeconds(3);
         _idleTimer.IsRepeating = false;
         _idleTimer.Tick += (_, _) => ReleaseIdleMemory();
+        _engineTimer = dispatcher.CreateTimer();
+        _engineTimer.Interval = TimeSpan.FromSeconds(15);
+        _engineTimer.IsRepeating = false;
+        _engineTimer.Tick += (_, _) => TrimEngine();
+        _memLogTimer = dispatcher.CreateTimer();
+        _memLogTimer.Interval = TimeSpan.FromSeconds(2);
+        _memLogTimer.IsRepeating = true;
+        _memLogTimer.Tick += (_, _) => LogMemory();
+        if (Perf.Enabled) _memLogTimer.Start();
+    }
+
+    /// <summary>Apres une longue pause, le cache du moteur est vide : il se reconstruit tout seul au rendu suivant, et la memoire retombe vers le minimum.</summary>
+    private void TrimEngine()
+    {
+        PdfDocument? doc = _tab?.Doc;
+        if (doc == null) return;
+        _ = Task.Run(() => { doc.TrimEngineMemory(); MemoryTrimmer.Trim(); });
+    }
+
+    private void LogMemory()
+    {
+        try
+        {
+            var proc = System.Diagnostics.Process.GetCurrentProcess();
+            int tiles = 0;
+            foreach (PageView pv in _views.Values) tiles += pv.Tiles.Count;
+            Perf.Log($"memoire : privee {proc.PrivateMemorySize64 / 1048576} Mo, working set {proc.WorkingSet64 / 1048576} Mo, tas gere {GC.GetTotalMemory(false) / 1048576} Mo, "
+                   + $"tuiles {tiles}, reserve de bitmaps {_tilePoolCount}, apercus {_under.Count}, avance {_prefetch.Count}, pages affichees {_views.Count}");
+        }
+        catch (Exception) { }
     }
 
     // =========================================================================
@@ -355,6 +387,8 @@ internal sealed partial class DocumentViewer
     {
         _idleTimer.Stop();
         _idleTimer.Start();
+        _engineTimer.Stop();
+        _engineTimer.Start();
         DocumentTab? tab = _tab;
         PageLayout? layout = tab?.Layout;
         if (tab == null || layout == null) return;
