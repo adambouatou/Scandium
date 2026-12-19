@@ -456,7 +456,10 @@ internal sealed partial class DocumentViewer
         NativeDib? frame = null;
         try
         {
-            frame = await tab.Doc.RenderRegionAsync(v.No - 1, scale, rot, 0, 0, w, h, flags, () => !v.Removed && _tab == tab, false, ViewPriority(tab, v.No, w, h, 0, 0, w, h, bias: -1e6));
+            // Priorite : apres ce qui est a l'ecran (l'apercu d'une page visible passe quand meme avant ses tuiles), avant la reserve ; et abandonne si la page
+            // a ete depassee entre-temps (defilement rapide : sinon chaque page traversee coutait ~30 ms de rendu inutile devant la page qu'on regarde).
+            Func<double> prio = ViewPriority(tab, v.No, w, h, 0, 0, w, h, bias: -0.5);
+            frame = await tab.Doc.RenderRegionAsync(v.No - 1, scale, rot, 0, 0, w, h, flags, () => !v.Removed && _tab == tab && prio() <= 1000 + FarLimit(tab), false, prio);
             if (frame == null || v.Removed || _tab != tab) return;
             if (tab.Layout.Rotation != rot || ColorFlags != flags) return;
             WriteableBitmap? bmp = null;
