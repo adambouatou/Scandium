@@ -76,8 +76,9 @@ jobs:
           git show "$env:REFERENCE_COMMIT`:Scandium/MuPdfNative.dll" > out/old.dll
           if ((Get-Item out/old.dll).Length -lt 1000000) { throw 'DLL de reference introuvable' }
           Copy-Item new/MuPdfNative.dll out/new.dll
-          Write-Host "== ancienne DLL"; $o = & out/bench.exe (Resolve-Path out/old.dll) (Resolve-Path test.pdf); $o
-          Write-Host "== nouvelle DLL";  $n = & out/bench.exe (Resolve-Path out/new.dll) (Resolve-Path test.pdf); $n
+          Write-Host "== ancienne DLL"; $o = & out/bench.exe (Resolve-Path out/old.dll) (Resolve-Path test.pdf) (Join-Path $PWD out/old); $o
+          Write-Host "== nouvelle DLL";  $n = & out/bench.exe (Resolve-Path out/new.dll) (Resolve-Path test.pdf) (Join-Path $PWD out/new); $n
+          foreach ($pg in 0,10) { python native/ci/diff.py out/old_p$pg.bgra out/new_p$pg.bgra 1920 }
           $ok = $LASTEXITCODE -eq 0
           function Get1($t, $k) { [double](([regex]::Match(($t -join "`n"), "$k=([\d.]+)")).Groups[1].Value) }
           function Sum($t) { ([regex]::Match(($t -join "`n"), 'checksum=(\d+)')).Groups[1].Value }
