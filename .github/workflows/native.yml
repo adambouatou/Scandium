@@ -1,20 +1,54 @@
 name: Moteur natif (MuPdfNative.dll)
 
-# Recompile MuPDF 1.28.7 + MuPdfNative.cpp avec MSVC (SSE active, /O2), compare le rendu et la vitesse a la DLL livree,
-# et ne remplace la DLL dans le depot QUE si le nouveau moteur dessine pareil et va nettement plus vite. Sinon la DLL actuelle reste.
+# Recompile le moteur avec mingw (comme la DLL d'origine) AVEC le cache MuPDF reduit a 64 Mo et l'export TrimMemory, puis compare sur Windows
+# (meme image dessinee, vitesse, memoire au pic) a la DLL d'origine. La DLL du depot n'est remplacee que si tout est bon.
 on:
   workflow_dispatch:
     inputs:
       commit:
-        description: "Remplacer la DLL du depot si elle est plus rapide (true/false)"
+        description: "Remplacer la DLL du depot si le banc d'essai est bon (true/false)"
         required: false
         default: "true"
 
 permissions:
   contents: write
 
+env:
+  REFERENCE_COMMIT: 3a17caf
+
 jobs:
-  native:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils
+        run: sudo apt-get update -q && sudo apt-get install -y -q mingw-w64 make
+      - name: Sources MuPDF 1.28.7
+        run: git clone --depth 1 --branch 1.28.7 --recurse-submodules --shallow-submodules https://github.com/ArtifexSoftware/mupdf.git mupdf
+      - name: Bibliotheques MuPDF (mingw)
+        working-directory: mupdf
+        run: |
+          make -j4 build=release USE_SYSTEM_LIBS=no OS=MinGW \
+            CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ \
+            AR=x86_64-w64-mingw32-ar RANLIB=x86_64-w64-mingw32-ranlib \
+            HAVE_GLUT=no HAVE_X11=no HAVE_CURL=no XCFLAGS="-DARCH_HAS_SSE=0" libs
+      - name: MuPdfNative.dll
+        working-directory: mupdf
+        run: |
+          M=build/release
+          x86_64-w64-mingw32-g++ -O2 -shared -o MuPdfNative.dll ../native/MuPdfNative.cpp \
+            -Iinclude $M/libmupdf.a $M/libmupdf-third.a \
+            -static -static-libgcc -static-libstdc++ \
+            -lgdi32 -luser32 -ladvapi32 -lcomdlg32 -lshell32 -lole32 -lws2_32 \
+            -Wl,--gc-sections -Wl,-s
+          ls -la MuPdfNative.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MuPdfNative-mingw
+          path: mupdf/MuPdfNative.dll
+
+  compare:
+    needs: build
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,72 +57,46 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: microsoft/setup-msbuild@v2
-      - name: Sources MuPDF 1.28.7
-        shell: pwsh
-        run: |
-          git clone --depth 1 --branch 1.28.7 --recurse-submodules --shallow-submodules https://github.com/ArtifexSoftware/mupdf.git mupdf
-          if ($LASTEXITCODE -ne 0) { throw "clone mupdf" }
-          Get-ChildItem mupdf/platform/win32 -Filter *.vcxproj | Select-Object -ExpandProperty Name
-      - name: Compiler les bibliotheques MuPDF (x64, Release)
-        shell: pwsh
-        run: |
-          # CRT statique (/MT) : la DLL ne depend alors d'aucun runtime Visual C++ a installer
-          Get-ChildItem mupdf/platform/win32 -Filter *.vcxproj | ForEach-Object { (Get-Content $_.FullName -Raw) -replace 'MultiThreadedDLL','MultiThreaded' -replace 'MultiThreadedDebugDLL','MultiThreadedDebug' | Set-Content $_.FullName -NoNewline }
-          msbuild mupdf/platform/win32/mupdf.sln -t:libmupdf -t:libthirdparty -t:libresources -p:Configuration=Release -p:Platform=x64 -p:PlatformToolset=v143 -p:WholeProgramOptimization=false -m -v:m
-          if ($LASTEXITCODE -ne 0) { throw "msbuild mupdf" }
-          Get-ChildItem mupdf/platform/win32/x64/Release -Filter *.lib | Select-Object Name, Length
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-      - name: Compiler MuPdfNative.dll (MSVC /O2 /MT)
-        shell: cmd
-        run: |
-          set L=mupdf\platform\win32\x64\Release
-          mkdir out
-          cl /nologo /O2 /Oi /MT /EHsc /LD /DNDEBUG /Imupdf\include native\MuPdfNative.cpp /Fe:out\MuPdfNative.dll /Fo:out\ /link /OPT:REF /OPT:ICF %L%\libmupdf.lib %L%\libthirdparty.lib %L%\libresources.lib gdi32.lib user32.lib advapi32.lib comdlg32.lib shell32.lib ole32.lib ws2_32.lib
-          if errorlevel 1 exit /b 1
-          cl /nologo /O2 /MT /EHsc native\ci\bench.cpp /Fe:out\bench.exe /Fo:out\ /link psapi.lib
-          if errorlevel 1 exit /b 1
-      - name: Comparer a la DLL livree
+      - uses: actions/download-artifact@v4
+        with:
+          name: MuPdfNative-mingw
+          path: new
+      - name: Banc d'essai
         id: cmp
         shell: pwsh
         run: |
+          mkdir out | Out-Null
+          cmd /c "cl /nologo /O2 /MT /EHsc native\ci\bench.cpp /Fe:out\bench.exe /Fo:out\ /link psapi.lib"
+          if ($LASTEXITCODE -ne 0) { throw "bench" }
           pip install pymupdf | Out-Null
           python native/ci/make_testpdf.py test.pdf
-          # Reference : la DLL compilee avec mingw (derniere version avant le moteur MSVC), pas celle qui est peut-etre deja remplacee dans le depot
-          git show 3a17caf:Scandium/MuPdfNative.dll > out/old.dll
+          git show "$env:REFERENCE_COMMIT`:Scandium/MuPdfNative.dll" > out/old.dll
           if ((Get-Item out/old.dll).Length -lt 1000000) { throw 'DLL de reference introuvable' }
+          Copy-Item new/MuPdfNative.dll out/new.dll
           Write-Host "== ancienne DLL"; $o = & out/bench.exe (Resolve-Path out/old.dll) (Resolve-Path test.pdf); $o
-          Write-Host "== nouvelle DLL";  $n = & out/bench.exe (Resolve-Path out/MuPdfNative.dll) (Resolve-Path test.pdf); $n
+          Write-Host "== nouvelle DLL";  $n = & out/bench.exe (Resolve-Path out/new.dll) (Resolve-Path test.pdf); $n
           $ok = $LASTEXITCODE -eq 0
-          function Cold($t) { [double](([regex]::Match(($t -join "`n"), 'cold_ms_per_tile=([\d.]+)')).Groups[1].Value) }
+          function Get1($t, $k) { [double](([regex]::Match(($t -join "`n"), "$k=([\d.]+)")).Groups[1].Value) }
           function Sum($t) { ([regex]::Match(($t -join "`n"), 'checksum=(\d+)')).Groups[1].Value }
-          $co = Cold $o; $cn = Cold $n
+          $co = Get1 $o 'cold_ms_per_tile'; $cn = Get1 $n 'cold_ms_per_tile'
+          $po = Get1 $o 'private_mb_peak';  $pn = Get1 $n 'private_mb_peak'
           $same = (Sum $o) -eq (Sum $n)
-          "ancien: $co ms/tuile, nouveau: $cn ms/tuile; checksum ancien/nouveau: $(Sum $o) / $(Sum $n)"
           $hasTrim = -not (($n -join "`n") -match "NO_TRIM_EXPORT")
-          # La DLL est remplacee si elle dessine pareil, possede TrimMemory (memoire) et n'est pas nettement plus lente
-          function Peak($t) { [double](([regex]::Match(($t -join "`n"), 'private_mb_peak=([\d.]+)')).Groups[1].Value) }
-          $po = Peak $o; $pn = Peak $n
-          "memoire privee au pic : ancien $po Mo, nouveau $pn Mo"
-          $mem = $pn -le $po + 8
-          $faster = $mem -and $ok -and $same -and $hasTrim -and $co -gt 0 -and $cn -gt 0 -and ($cn -le $co * 1.15)
-          "replace=$($faster)" 
-          "replace=$($faster -and $true)" >> $env:GITHUB_OUTPUT
-          "same=$same" >> $env:GITHUB_OUTPUT
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: MuPdfNative-msvc
-          path: out/MuPdfNative.dll
-      - name: Remplacer la DLL du depot (plus rapide)
+          "vitesse : ancien $co ms/tuile, nouveau $cn ms/tuile ; memoire privee au pic : ancien $po Mo, nouveau $pn Mo ; meme image : $same ; TrimMemory : $hasTrim"
+          $good = $ok -and $same -and $hasTrim -and $cn -gt 0 -and ($cn -le $co * 1.15) -and ($pn -le $po + 8)
+          "replace=$good" >> $env:GITHUB_OUTPUT
+          "replace=$good"
+      - name: Remplacer la DLL du depot
         if: steps.cmp.outputs.replace == 'True' && github.event.inputs.commit != 'false'
         shell: pwsh
         run: |
-          Copy-Item out/MuPdfNative.dll Scandium/MuPdfNative.dll -Force
+          Copy-Item new/MuPdfNative.dll Scandium/MuPdfNative.dll -Force
           git config user.name "scandium-ci"
           git config user.email "ci@users.noreply.github.com"
           git add Scandium/MuPdfNative.dll
-          git commit -m "Moteur natif recompile avec MSVC (SSE) : rendu plus rapide"
+          git commit -m "Moteur natif recompile (mingw) : cache MuPDF 64 Mo + TrimMemory"
+          git pull --rebase origin main
           git push origin HEAD:main
