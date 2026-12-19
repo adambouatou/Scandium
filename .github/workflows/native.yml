@@ -34,10 +34,12 @@ jobs:
           msbuild mupdf/platform/win32/mupdf.sln -t:libmupdf -t:libthirdparty -t:libresources -p:Configuration=Release -p:Platform=x64 -p:PlatformToolset=v143 -m -v:m
           if ($LASTEXITCODE -ne 0) { throw "msbuild mupdf" }
           Get-ChildItem mupdf/platform/win32/x64/Release -Filter *.lib | Select-Object Name, Length
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
       - name: Compiler MuPdfNative.dll (MSVC /O2 /MT)
         shell: cmd
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
           set L=mupdf\platform\win32\x64\Release
           mkdir out
           cl /nologo /O2 /Oi /GL /MT /EHsc /LD /DNDEBUG /Imupdf\include native\MuPdfNative.cpp /Fe:out\MuPdfNative.dll /Fo:out\ /link /LTCG /OPT:REF /OPT:ICF %L%\libmupdf.lib %L%\libthirdparty.lib %L%\libresources.lib gdi32.lib user32.lib advapi32.lib comdlg32.lib shell32.lib ole32.lib ws2_32.lib
