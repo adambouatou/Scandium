@@ -1397,6 +1397,12 @@ internal sealed partial class DocumentViewer
         // Seuls les liens web et les adresses de messagerie sont ouverts (jamais de fichier ni de programme).
         if (Uri.TryCreate(uri, UriKind.Absolute, out Uri? u) && (u.Scheme == "http" || u.Scheme == "https" || u.Scheme == "mailto"))
         {
+            // mailto: sans le parametre "attach" (certains clients de messagerie joignent alors un fichier local au message).
+            if (u.Scheme == "mailto" && u.Query.Contains("attach", StringComparison.OrdinalIgnoreCase))
+            {
+                Notify?.Invoke(L.T("Lien non ouvert : ") + uri);
+                return;
+            }
             try { await Windows.System.Launcher.LaunchUriAsync(u); }
             catch (Exception) { Notify?.Invoke(L.T("Impossible d'ouvrir le lien")); }
         }

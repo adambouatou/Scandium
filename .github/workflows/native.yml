@@ -31,7 +31,7 @@ jobs:
           make -j4 build=release USE_SYSTEM_LIBS=no OS=MinGW \
             CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ \
             AR=x86_64-w64-mingw32-ar RANLIB=x86_64-w64-mingw32-ranlib \
-            HAVE_GLUT=no HAVE_X11=no HAVE_CURL=no XCFLAGS="-DARCH_HAS_SSE=0" libs
+            HAVE_GLUT=no HAVE_X11=no HAVE_CURL=no XCFLAGS="-DARCH_HAS_SSE=0 -DFZ_ENABLE_JS=0 -DFZ_ENABLE_OFFICE=0 -DFZ_ENABLE_TXT=0" libs
       - name: MuPdfNative.dll
         working-directory: mupdf
         run: |

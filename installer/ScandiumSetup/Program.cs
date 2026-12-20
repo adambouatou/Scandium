@@ -61,14 +61,21 @@ internal static class Program
     private static void Install(string tmp)
     {
         Directory.CreateDirectory(tmp);
-        string cer = Extract("Scandium.cer", Path.Combine(tmp, "Scandium.cer"));
+        // Le certificat est lu directement depuis les ressources du programme (en memoire) : aucun fichier .cer sur le disque
+        // qu'un autre processus pourrait remplacer entre l'extraction et l'import dans "Trusted People".
+        using var cert = new X509Certificate2(ReadResource("Scandium.cer"));
         string msix = Extract("Scandium.msix", Path.Combine(tmp, "Scandium.msix"));
 
         using (var store = new X509Store(StoreName.TrustedPeople, StoreLocation.LocalMachine))
         {
             store.Open(OpenFlags.ReadWrite);
-            store.Add(new X509Certificate2(cer));
+            store.Add(cert);
         }
+
+        // Le paquet extrait doit etre signe par CE certificat : sinon on s'arrete avant l'installation.
+        (int sigCode, string sigOut) = RunPowerShell($"(Get-AuthenticodeSignature -FilePath '{msix.Replace("'", "''")}').SignerCertificate.Thumbprint");
+        if (sigCode != 0 || !string.Equals(sigOut.Trim(), cert.Thumbprint, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The package signature does not match the Scandium certificate. Installation cancelled.");
 
         // Anciennes versions (0.1.0 / 0.1.1) : autre identité de paquet, à retirer avant (leurs réglages sont dans le paquet).
         RunPowerShell($"Get-AppxPackage -Name {OldPackageName} | Remove-AppxPackage");
@@ -92,15 +99,12 @@ internal static class Program
         // On retire aussi le certificat Scandium que cet assistant avait approuvé.
         try
         {
-            string tmp = Path.Combine(Path.GetTempPath(), "ScandiumSetup-" + Guid.NewGuid().ToString("N") + ".cer");
-            Extract("Scandium.cer", tmp);
-            using var ours = new X509Certificate2(tmp);
+            using var ours = new X509Certificate2(ReadResource("Scandium.cer"));
             using (var store = new X509Store(StoreName.TrustedPeople, StoreLocation.LocalMachine))
             {
                 store.Open(OpenFlags.ReadWrite);
                 foreach (X509Certificate2 c in store.Certificates.Find(X509FindType.FindByThumbprint, ours.Thumbprint, false)) store.Remove(c);
             }
-            File.Delete(tmp);
         }
         catch (Exception) { /* le certificat reste : sans importance */ }
 
@@ -112,6 +116,15 @@ internal static class Program
         (int code, string output) = RunPowerShell($"(Get-AppxPackage -Name {PackageName},{OldPackageName} | Select-Object -First 1).Version");
         string text = output.Trim();
         return code == 0 && Version.TryParse(text, out Version? v) ? v : null;
+    }
+
+    private static byte[] ReadResource(string resource)
+    {
+        using Stream? s = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource);
+        if (s == null) throw new FileNotFoundException("Resource missing from the setup: " + resource);
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
     }
 
     private static string Extract(string resource, string destination)
