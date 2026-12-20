@@ -42,10 +42,11 @@ jobs:
             -lgdi32 -luser32 -ladvapi32 -lcomdlg32 -lshell32 -lole32 -lws2_32 \
             -Wl,--gc-sections -Wl,-s
           ls -la MuPdfNative.dll
-      - uses: actions/upload-artifact@v4
+      # Transmission au job Windows par le cache (le quota des artefacts du depot est sature par les anciens essais)
+      - uses: actions/cache/save@v4
         with:
-          name: MuPdfNative-mingw
           path: mupdf/MuPdfNative.dll
+          key: mupdf-dll-${{ github.run_id }}-${{ github.run_attempt }}
 
   compare:
     needs: build
@@ -60,10 +61,16 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-      - uses: actions/download-artifact@v4
+      - uses: actions/cache/restore@v4
         with:
-          name: MuPdfNative-mingw
-          path: new
+          path: mupdf/MuPdfNative.dll
+          key: mupdf-dll-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
+      - name: Preparer la DLL a tester
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path new -Force | Out-Null
+          Copy-Item mupdf/MuPdfNative.dll new/MuPdfNative.dll
       - name: Banc d'essai
         id: cmp
         shell: pwsh
