@@ -47,6 +47,7 @@ jobs:
         with:
           path: mupdf/MuPdfNative.dll
           key: mupdf-dll-${{ github.run_id }}-${{ github.run_attempt }}
+          enableCrossOsArchive: true
 
   compare:
     needs: build
@@ -65,6 +66,7 @@ jobs:
         with:
           path: mupdf/MuPdfNative.dll
           key: mupdf-dll-${{ github.run_id }}-${{ github.run_attempt }}
+          enableCrossOsArchive: true
           fail-on-cache-miss: true
       - name: Preparer la DLL a tester
         shell: pwsh
