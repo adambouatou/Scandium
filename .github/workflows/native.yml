@@ -98,8 +98,8 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item new/MuPdfNative.dll Scandium/MuPdfNative.dll -Force
-          git config user.name "scandium-ci"
-          git config user.email "ci@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Scandium/MuPdfNative.dll
           git commit -m "Moteur natif recompile (mingw) : liste d affichage + rendu en bandes paralleles, cache 32 Mo, TrimMemory"
           git pull --rebase origin main
