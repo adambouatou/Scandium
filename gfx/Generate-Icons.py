@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
-# Genere les icones Scandium (application + fichiers) selon les regles officielles Microsoft / Fluent :
-#  - une seule metaphore : la page que l'on tourne (le coin se replie et laisse voir la page suivante)
-#  - pas de typographie, peu de calques, vue de face, ombres portees entre calques
-#  - degrades discrets (angle 120 deg, lumiere en haut a gauche), une teinte en 3 valeurs, contraste >= 3:1 sur au moins la moitie
-#  - grille 48x48 (dessin en 256 = 48 x 5,333), simplification sous 48 px
+# Icones Scandium (application + fichiers) au style Windows 11 / Fluent : formes simples, 2-3 aplats d'une meme teinte (bleu),
+# silhouette franche, un seul accent (rubis). Metaphore : un document vu a la loupe = un lecteur.
 # Usage (Python 3 + Pillow + rsvg-convert) :  python Generate-Icons.py
 import math, os, struct, subprocess, sys, io
 from PIL import Image
@@ -12,70 +9,57 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = HERE                            # ce dossier gfx
 MSIX = os.path.join(HERE, '..', 'msix', 'Assets')
 SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
-U = 256 / 48                          # une unite de la grille 48x48
 
 
 def level(N):
-    """niveau de detail : 0 = 16-24 px, 1 = 32-40 px, 2 = 48 px et plus"""
     return 0 if N <= 24 else 1 if N <= 40 else 2
 
 
 def defs(N):
     lv = level(N)
-    sd, dy = (1.6, 2.5) if lv == 0 else (3.2, 4.5) if lv == 1 else (5.5, 7)
-    s2, d2 = (1.0, 1.5) if lv == 0 else (2.2, 3) if lv == 1 else (3.2, 4)
+    sd, dy = (1.6, 2.5) if lv == 0 else (3, 4.5) if lv == 1 else (5, 8)
     return f"""<defs>
-<linearGradient id="front" gradientUnits="userSpaceOnUse" x1="48" y1="22" x2="208" y2="234" gradientTransform="rotate(0)"><stop offset="0" stop-color="#16b3c4"/><stop offset=".55" stop-color="#1a7fdc"/><stop offset="1" stop-color="#2a4fc2"/></linearGradient>
-<linearGradient id="back" gradientUnits="userSpaceOnUse" x1="58" y1="12" x2="218" y2="234"><stop offset="0" stop-color="#9ff0e4"/><stop offset="1" stop-color="#5fc3f0"/></linearGradient>
-<linearGradient id="flap" gradientUnits="userSpaceOnUse" x1="144" y1="170" x2="208" y2="234"><stop offset="0" stop-color="#e9fffb"/><stop offset="1" stop-color="#8fdcf2"/></linearGradient>
-<linearGradient id="fpage" gradientUnits="userSpaceOnUse" x1="48" y1="22" x2="208" y2="234"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e1ebf7"/></linearGradient>
-<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="190" y2="0"><stop offset="0" stop-color="#16a7c4"/><stop offset="1" stop-color="#2a57c8"/></linearGradient>
-<filter id="sh" x="-25%" y="-20%" width="150%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="{sd}" result="a"/><feOffset in="a" dy="{dy}" result="b"/><feFlood flood-color="#06193a" flood-opacity=".30" result="c"/><feComposite in="c" in2="b" operator="in" result="d"/><feMerge><feMergeNode in="d"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="sh2" x="-30%" y="-30%" width="170%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="{s2}" result="a"/><feOffset in="a" dx="{-d2 * .5}" dy="{d2}" result="b"/><feFlood flood-color="#06193a" flood-opacity=".32" result="c"/><feComposite in="c" in2="b" operator="in" result="d"/><feMerge><feMergeNode in="d"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fdcff"/><stop offset="1" stop-color="#1d8cf0"/></linearGradient>
+<linearGradient id="pgBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2468c8"/><stop offset="1" stop-color="#1a3f9a"/></linearGradient>
+<linearGradient id="fold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9e6ff"/></linearGradient>
+<linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6f1fc"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b4fc4" stop-opacity=".55"/><stop offset="1" stop-color="#0a2f8e" stop-opacity=".75"/></linearGradient>
+<linearGradient id="ruby" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6f86"/><stop offset="1" stop-color="#d9153f"/></linearGradient>
+<linearGradient id="inkb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3aa9f5"/><stop offset="1" stop-color="#1f6fe0"/></linearGradient>
+<filter id="sh" x="-25%" y="-20%" width="150%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="{sd}" result="a"/><feOffset in="a" dy="{dy}" result="b"/><feFlood flood-color="#06183a" flood-opacity=".34" result="c"/><feComposite in="c" in2="b" operator="in" result="d"/><feMerge><feMergeNode in="d"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>"""
 
 
-def rrect(x0, y0, x1, y1, r):
-    return (f'M{x0 + r} {y0} H{x1 - r} A{r} {r} 0 0 1 {x1} {y0 + r} V{y1 - r} A{r} {r} 0 0 1 {x1 - r} {y1} '
-            f'H{x0 + r} A{r} {r} 0 0 1 {x0} {y1 - r} V{y0 + r} A{r} {r} 0 0 1 {x0 + r} {y0} Z')
+def page_path(x0, y0, x1, y1, r, f):
+    return (f'M{x0 + r} {y0} H{x1 - f} L{x1} {y0 + f} V{y1 - r} A{r} {r} 0 0 1 {x1 - r} {y1} H{x0 + r} '
+            f'A{r} {r} 0 0 1 {x0} {y1 - r} V{y0 + r} A{r} {r} 0 0 1 {x0 + r} {y0} Z')
 
 
-def cut_page(x0, y0, x1, y1, r, c):
-    """page dont le coin inferieur droit est replie : diagonale entre (x1-c, y1) et (x1, y1-c)"""
-    return (f'M{x0 + r} {y0} H{x1 - r} A{r} {r} 0 0 1 {x1} {y0 + r} V{y1 - c} L{x1 - c} {y1} '
-            f'H{x0 + r} A{r} {r} 0 0 1 {x0} {y1 - r} V{y0 + r} A{r} {r} 0 0 1 {x0 + r} {y0} Z')
+def dogear(x1, y0, f, r=7):
+    return (f'<path d="M{x1 - f} {y0} V{y0 + f - r} Q{x1 - f} {y0 + f} {x1 - f + r} {y0 + f} H{x1} Z" fill="url(#fold)" '
+            f'stroke="url(#fold)" stroke-width="6" stroke-linejoin="round"/>')
 
 
-# Geometrie commune (unites 256 ; page 30 x 40 de la grille 48)
-X0, Y0, X1, Y1 = 48, 22, 208, 234
-R = 2 * U                              # coin exterieur : 2 px a 48x48
-C = 62                                 # taille du pli
-FR = 1 * U                             # coin interieur : 1 px a 48x48
+def lens(cx, cy, r, lv):
+    """loupe : verre bleu fonce, anneau blanc, poignee rubis (l'accent Scandium)"""
+    ang = math.radians(45)
+    hx0, hy0 = cx + (r + 3) * math.cos(ang), cy + (r + 3) * math.sin(ang)
+    L = r * 1.0
+    hx1, hy1 = cx + (r + L) * math.cos(ang), cy + (r + L) * math.sin(ang)
+    sw = max(10, r * .32)
+    s = f'<g filter="url(#sh)"><line x1="{hx0:.1f}" y1="{hy0:.1f}" x2="{hx1:.1f}" y2="{hy1:.1f}" stroke="url(#ruby)" stroke-width="{r * .46:.1f}" stroke-linecap="round"/>'
+    s += f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#glass)"/>'
+    s += f'<circle cx="{cx}" cy="{cy}" r="{r - sw / 2 + 1:.1f}" fill="none" stroke="#ffffff" stroke-width="{sw:.1f}"/></g>'
+    if lv >= 1:     # un seul reflet net sur le verre
+        s += f'<path d="M{cx - r * .52:.1f} {cy - r * .08:.1f} A{r * .56:.1f} {r * .56:.1f} 0 0 1 {cx + r * .02:.1f} {cy - r * .54:.1f}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="{r * .12:.1f}" stroke-linecap="round"/>'
+    return s
 
 
-def flap():
-    """coin replie : triangle symetrique de la coupe (le dos de la page), pose sur la page"""
-    a, b, c = (X1 - C, Y1), (X1, Y1 - C), (X1 - C, Y1 - C)
-    d = f'M{a[0]} {a[1]} L{b[0]} {b[1]} L{c[0]} {c[1]} Z'
-    return (f'<g filter="url(#sh2)"><path d="{d}" fill="url(#flap)" stroke="url(#flap)" stroke-width="{FR * 1.6:.1f}" stroke-linejoin="round"/></g>')
-
-
-def lines(lv, fill, op=1.0):
-    """lignes de texte : detail litteral uniquement sur le calque principal"""
-    if lv == 0:
-        spec = [(72, 74, 92), (72, 110, 92)]
-        h = 22
-    else:
-        spec = [(72, 76, 96), (72, 106, 96), (72, 136, 60)]
-        h = 15 if lv == 1 else 14
-    out = ''
-    for x, y, w in spec:
-        out += f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="{fill}" fill-opacity="{op}"/>'
-    return out
+def bars(x, ys, ws, h, fill, op=1):
+    return ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="{fill}" fill-opacity="{op}"/>' for y, w in zip(ys, ws))
 
 
 def wrap(N, body, box):
-    """box = emprise reelle du dessin (ombre comprise) ; recadre pour remplir le carre (marge ~6 %)."""
     x0, y0, x1, y1 = box
     k = 240 / max(x1 - x0, y1 - y0)
     tx, ty = 128 - k * (x0 + x1) / 2, 128 - k * (y0 + y1) / 2
@@ -83,26 +67,35 @@ def wrap(N, body, box):
             f'{defs(N)}<g transform="translate({tx:.2f} {ty:.2f}) scale({k:.4f})">{body}</g></svg>')
 
 
-APP_BOX = (34, 2, 228, 252)
-FILE_BOX = (34, 6, 224, 252)
+APP_BOX = (30, 10, 250, 276)
+FILE_BOX = (38, 12, 228, 262)
 
 
 def app_svg(N):
     lv = level(N)
-    # calque 2 : page suivante (teinte claire), un peu decalee vers le haut et la droite
-    back = f'<g filter="url(#sh)"><path d="{rrect(X0 + 10, Y0 - 10, X1 + 10, Y1, R)}" fill="url(#back)"/></g>'
-    # calque 1 : page courante (teinte principale), coin replie
-    front = f'<g filter="url(#sh2)"><path d="{cut_page(X0, Y0, X1, Y1, R, C)}" fill="url(#front)"/></g>'
-    body = back + front + lines(lv, '#ffffff', .95) + flap()
+    body = f'<g filter="url(#sh)"><path d="{page_path(46, 20, 186, 208, 18, 0)}" fill="url(#pgBack)"/></g>'
+    front = page_path(70, 40, 212, 232, 18, 54)
+    body += f'<g filter="url(#sh)"><path d="{front}" fill="url(#pg)"/></g>' + dogear(212, 40, 54)
+    if lv == 0:
+        body += bars(94, (80, 112), (70, 70), 20, '#ffffff', .95)
+        body += lens(168, 184, 46, lv)
+    else:
+        body += bars(94, (86, 114, 142), (92, 92, 40), 14 if lv == 2 else 16, '#ffffff', .95)
+        body += lens(170, 186, 44, lv)
     return wrap(N, body, APP_BOX)
 
 
 def file_svg(N):
     lv = level(N)
-    page = f'<path d="{cut_page(X0, Y0, X1, Y1, R, C)}" fill="url(#fpage)"/>'
-    edge = f'<path d="{cut_page(X0, Y0, X1, Y1, R, C)}" fill="none" stroke="#8fa6c6" stroke-width="{3 if lv else 9}" stroke-linejoin="round"/>'
-    back = f'<path d="{rrect(X0 + 10, Y0 - 10, X1 + 10, Y1, R)}" fill="url(#back)"/>'
-    body = f'<g filter="url(#sh)">{back}{page}{edge}</g>' + lines(lv, 'url(#ink)') + flap()
+    d = page_path(52, 20, 206, 236, 16, 56)
+    body = f'<g filter="url(#sh)"><path d="{d}" fill="url(#white)"/><path d="{d}" fill="none" stroke="#9db6d6" stroke-width="{3 if lv else 8}" stroke-linejoin="round"/></g>'
+    body += dogear(206, 20, 56)
+    if lv == 0:
+        body += bars(78, (74, 108), (84, 84), 20, 'url(#inkb)')
+        body += lens(150, 178, 40, lv)
+    else:
+        body += bars(78, (82, 110, 138), (100, 100, 50), 14 if lv == 2 else 16, 'url(#inkb)')
+        body += lens(150, 184, 40, lv)
     return wrap(N, body, FILE_BOX)
 
 
