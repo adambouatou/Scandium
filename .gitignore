@@ -14,3 +14,4 @@ msix/Scandium-Setup.sed
 *.snk
 # Logs
 *.log
+__pycache__/
