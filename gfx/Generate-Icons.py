@@ -40,6 +40,9 @@ def defs(N):
 <linearGradient id="rubySheet2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4c3"/><stop offset="1" stop-color="#f0577a"/></linearGradient>
 <radialGradient id="ruby" cx=".34" cy=".26" r=".82"><stop offset="0" stop-color="#ffc2cf"/><stop offset=".2" stop-color="#ff5577"/><stop offset=".55" stop-color="#e3103f"/><stop offset=".88" stop-color="#8f0a2c"/><stop offset="1" stop-color="#5e0620"/></radialGradient>
 <radialGradient id="rubyRim" cx=".7" cy="1.02" r=".7"><stop offset="0" stop-color="#ff9db2" stop-opacity=".75"/><stop offset="1" stop-color="#ff9db2" stop-opacity="0"/></radialGradient>
+<linearGradient id="blueSheet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fd0ff"/><stop offset=".55" stop-color="#1e7df0"/><stop offset="1" stop-color="#1448c8"/></linearGradient>
+<linearGradient id="violetSheet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b58cff"/><stop offset=".55" stop-color="#7a4ff0"/><stop offset="1" stop-color="#4a2bb8"/></linearGradient>
+<linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7b96"/><stop offset=".55" stop-color="#e5154a"/><stop offset="1" stop-color="#a30c34"/></linearGradient>
 <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7bf2"/><stop offset="1" stop-color="#7a5cf0"/></linearGradient>
 <radialGradient id="elec" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#cfe2ff"/><stop offset=".4" stop-color="#3b82f6"/><stop offset="1" stop-color="#1f3fae"/></radialGradient>
 <linearGradient id="line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fb0e8"/><stop offset="1" stop-color="#b9cdef"/></linearGradient>
@@ -77,35 +80,6 @@ def page(x0, y0, x1, y1, r, f, lv, uid=''):
     return s
 
 
-def ruby_ball(cx, cy, r, lv, with_glyph=True):
-    s = f'<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r:.2f}" fill="url(#ruby)"/>'
-    if lv >= 1:
-        s += f'<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r:.2f}" fill="url(#rubyRim)"/>'
-    # reflet principal
-    s += (f'<ellipse cx="{cx - .30 * r:.2f}" cy="{cy - .46 * r:.2f}" rx="{.50 * r:.2f}" ry="{.27 * r:.2f}" '
-          f'transform="rotate(-28 {cx - .30 * r:.2f} {cy - .46 * r:.2f})" fill="#fff" fill-opacity="{.62 if lv else .5}"/>')
-    if with_glyph and lv >= 2:
-        s += glyph(cx + .01 * r, cy + .06 * r, 1.30 * r, opacity=.97)
-    return s
-
-
-def orbit(cx, cy, rx, ry, ang, sw, lv, electrons=()):
-    """anneau d'orbite : moitie arriere dessinee avant la bille, moitie avant apres. Retourne (arriere, avant, electrons)."""
-    a = math.radians(ang)
-    def pt(t):
-        x, y = rx * math.cos(t), ry * math.sin(t)
-        return cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a)
-    el = f'<ellipse rx="{rx}" ry="{ry}" fill="none" stroke="url(#orbit)" stroke-width="{sw}" stroke-linecap="round"'
-    back = f'<g transform="translate({cx} {cy}) rotate({ang})"><clipPath id="cb{ang}{rx}"><rect x="{-rx - 20}" y="{-ry - 20}" width="{2 * rx + 40}" height="{ry + 20}"/></clipPath>{el} clip-path="url(#cb{ang}{rx})"/></g>'
-    front = f'<g transform="translate({cx} {cy}) rotate({ang})"><clipPath id="cf{ang}{rx}"><rect x="{-rx - 20}" y="0" width="{2 * rx + 40}" height="{ry + 20}"/></clipPath>{el} clip-path="url(#cf{ang}{rx})"/></g>'
-    es = ''
-    for t, er in electrons:                       # t en degres sur l'ellipse (0 = droite, 90 = bas = devant)
-        x, y = pt(math.radians(t))
-        es += (f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{er}" fill="url(#elec)"/>'
-               f'<circle cx="{x - .3 * er:.2f}" cy="{y - .36 * er:.2f}" r="{.32 * er:.2f}" fill="#fff" fill-opacity=".75"/>')
-    return back, front, es
-
-
 def wrap(N, body, lv, box):
     """box = emprise reelle du dessin (ombre comprise) ; le dessin est recadre pour remplir le carre (marge 6 %)."""
     x0, y0, x1, y1 = box
@@ -115,68 +89,60 @@ def wrap(N, body, lv, box):
             f'{defs(N)}<g transform="translate({tx:.2f} {ty:.2f}) scale({k:.4f})"><g filter="url(#sh)">{body}</g></g></svg>')
 
 
-APP_BOX = (30, 34, 219, 266)
-FILE_BOX = (20, 22, 216, 251)
+APP_BOX = (18, 18, 244, 288)
+FILE_BOX = (28, 4, 232, 254)
 
 
-# ------------------------------------------------------------------ icone de l'application
+def ribbon(x, y0, w, h, lv):
+    """signet rubis qui sort du haut de la feuille (encoche en V)"""
+    n = w * .38
+    d = f'M{x} {y0} H{x + w} V{y0 + h} L{x + w / 2} {y0 + h - n} L{x} {y0 + h} Z'
+    s = f'<path d="{d}" fill="#7a0a2a" opacity=".30" transform="translate(3 5)" filter="url(#tiny)"/>' if lv >= 1 else ''
+    s += f'<path d="{d}" fill="url(#ribbon)" stroke="url(#ribbon)" stroke-width="3" stroke-linejoin="round"/>'
+    if lv >= 1:
+        s += f'<path d="M{x + w * .22} {y0} V{y0 + h - n * .55}" stroke="#fff" stroke-opacity=".45" stroke-width="{max(3, w * .09):.1f}" stroke-linecap="round" fill="none"/>'
+    return s
+
+
+def stack(lv):
+    """deux feuilles en eventail derriere (violet, bleu)"""
+    x0, y0, x1, y1, r = 40, 36, 180, 228, 22
+    d = page_path(x0, y0, x1, y1, r, 0)
+    s = f'<g transform="rotate(19 {x0} {y1})"><path d="{d}" fill="url(#violetSheet)"/></g>'
+    s += f'<g transform="rotate(9.5 {x0} {y1})"><path d="{d}" fill="url(#blueSheet)"/>'
+    if lv >= 1:
+        s += f'<path d="{d}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.4"/>'
+    return s + '</g>'
+
+
 def app_svg(N):
     lv = level(N)
     x0, y0, x1, y1, r, f = 40, 36, 180, 228, 22, 48
-    # feuille arriere : rubis, inclinee, depasse a droite (effet de pile)
-    body = f'<g transform="rotate(10 {x0} {y1})"><path d="{page_path(x0, y0, x1, y1, r, 0)}" fill="url(#rubySheet)"/>'
-    if lv >= 1:
-        body += f'<path d="{page_path(x0, y0, x1, y1, r, 0)}" fill="none" stroke="#ffd0da" stroke-opacity=".55" stroke-width="2.4"/>'
-    body += '</g>'
-    body += page(x0, y0, x1, y1, r, f, lv)
-    cx, cy = 110, 152
+    body = stack(lv) + page(x0, y0, x1, y1, r, f, lv)
     if lv == 0:
-        body += ruby_ball(cx + 2, cy + 8, 50, lv, False)
+        body += ribbon(66, y0 - 2, 52, 150, lv)
         return wrap(N, body, lv, APP_BOX)
-    if lv == 1:
-        b1, f1, e1 = orbit(cx, cy, 70, 26, -30, 8, lv, ((200, 8),))
-        body += b1 + ruby_ball(cx, cy, 40, lv, False) + f1 + e1
-        return wrap(N, body, lv, APP_BOX)
-    # lignes de texte stylisees (haut de la feuille)
-    body += (f'<rect x="64" y="66" width="60" height="11" rx="5.5" fill="url(#line)"/>'
-             f'<rect x="64" y="86" width="40" height="11" rx="5.5" fill="url(#line)" opacity=".8"/>')
-    b1, f1, e1 = orbit(cx, cy, 68, 25, -30, 4.2 if lv == 2 else 4.6, lv, ((205, 8.5), (320, 7)))
-    if lv == 2:                                  # 48-64 px : une seule orbite (lisibilite)
-        b1, f1, e1 = orbit(cx, cy, 70, 26, -30, 5.4, lv, ((205, 9.5),))
-        b2 = f2 = e2 = ''
-    else:
-        b2, f2, e2 = orbit(cx, cy, 68, 25, 30, 4.6, lv, ((40, 8.5), (160, 7)))
-    # ombre portee de la bille sur la feuille
-    body += f'<ellipse cx="{cx + 4}" cy="{cy + 44}" rx="34" ry="8" fill="#16336e" opacity=".28" filter="url(#soft)"/>'
-    body += b1 + b2 + ruby_ball(cx, cy, 38, lv) + f1 + f2 + e1 + e2
+    body += ribbon(64, y0 - 2, 40, 132, lv)
+    ls = [(64, 164, 104), (64, 188, 104)] if lv == 1 else [(64, 164, 104), (64, 188, 104), (64, 212 - 4, 64)]
+    for x, y, w in ls:
+        h = 13 if lv == 1 else 11
+        body += f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="url(#line)"/>'
     return wrap(N, body, lv, APP_BOX)
 
 
-# ------------------------------------------------------------------ icone des fichiers (PDF, XPS, EPUB...)
 def file_svg(N):
     lv = level(N)
     x0, y0, x1, y1, r, f = 52, 24, 206, 232, 22, 52
     body = page(x0, y0, x1, y1, r, f, lv)
     if lv == 0:
-        body += (f'<rect x="78" y="62" width="82" height="16" rx="8" fill="url(#rubySheet)"/>'
-                 f'<rect x="78" y="94" width="96" height="16" rx="8" fill="url(#line)"/>')
-        body += ruby_ball(88, 190, 46, lv, False)
+        body += ribbon(80, y0 - 2, 52, 130, lv)
+        body += f'<rect x="80" y="170" width="96" height="16" rx="8" fill="url(#line)"/>'
         return wrap(N, body, lv, FILE_BOX)
-    # lignes de texte
-    lines = [(78, 72, 64, True), (78, 98, 100, False), (78, 122, 100, False)]
-    if lv == 1:
-        lines = [(78, 66, 66, True), (78, 94, 100, False), (78, 122, 100, False)]
-    for x, y, w, hot in lines:
+    body += ribbon(78, y0 - 2, 40, 112, lv)
+    ls = [(78, 156, 100), (78, 180, 100), (78, 204, 64)] if lv >= 2 else [(78, 160, 100), (78, 190, 100)]
+    for x, y, w in ls:
         h = 13 if lv == 1 else 11
-        body += f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="url(#{"rubySheet" if hot else "line"})"/>'
-    cx, cy, R = 88, 190, 36
-    if lv == 1:
-        b1, f1, e1 = orbit(cx, cy, 56, 21, -28, 7, lv, ())
-        body += b1 + ruby_ball(cx, cy, 34, lv, False) + f1
-        return wrap(N, body, lv, FILE_BOX)
-    b1, f1, e1 = orbit(cx, cy, 60, 22, -28, 4.4, lv, ((200, 7.5),))
-    body += f'<ellipse cx="{cx + 3}" cy="{cy + 37}" rx="28" ry="7" fill="#16336e" opacity=".30" filter="url(#soft)"/>'
-    body += b1 + ruby_ball(cx, cy, R, lv) + f1 + e1
+        body += f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="url(#line)"/>'
     return wrap(N, body, lv, FILE_BOX)
 
 
