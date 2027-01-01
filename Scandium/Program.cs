@@ -48,7 +48,7 @@ public static class Program
             catch (Exception ex)
             {
                 Trace("ERREUR de demarrage : " + ex);
-                try { CrashLog.Show("Impossible de demarrer l'application", ex); } catch (Exception) { }
+                try { CrashLog.Show("Impossible de demarrer l'application", ex); } catch (Exception showFailure) { Trace("Affichage de l'erreur impossible : " + showFailure.Message); }
                 return 1;
             }
         }
@@ -156,7 +156,7 @@ public static class Program
             Trace($"Redirection : {files.Count} fichier(s) confie(s) a la fenetre existante");
             return true;
         }
-        finally { if (locked) { try { gate.ReleaseMutex(); } catch (Exception) { } } }
+        finally { if (locked) { try { gate.ReleaseMutex(); } catch (ApplicationException releaseFailure) { Trace("Mutex deja libere : " + releaseFailure.Message); } } }
     }
 
     /// <summary>Fichiers reçus au lancement (ligne de commande ou activation de fichier), lus avant le démarrage de l'interface.</summary>

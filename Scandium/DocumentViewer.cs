@@ -134,7 +134,7 @@ internal sealed partial class DocumentViewer
             Perf.Log($"memoire : privee {proc.PrivateMemorySize64 / 1048576} Mo, working set {proc.WorkingSet64 / 1048576} Mo, tas gere {GC.GetTotalMemory(false) / 1048576} Mo, "
                    + $"tuiles {tiles}, reserve de bitmaps {_tilePoolCount}, apercus {_under.Count}, avance {_prefetch.Count}, pages affichees {_views.Count}");
         }
-        catch (Exception) { }
+        catch (Exception swallowed) { Diag.Note("DocumentViewer:137", swallowed); }
     }
 
     // =========================================================================
@@ -504,7 +504,7 @@ internal sealed partial class DocumentViewer
             _underOrder.Enqueue(v.No);
             while (_under.Count > UnderMaxPages && _underOrder.Count > 0) _under.Remove(_underOrder.Dequeue());
         }
-        catch (Exception) { }
+        catch (Exception swallowed) { Diag.Note("DocumentViewer:507", swallowed); }
         finally { frame?.Dispose(); v.UnderBusy = false; }
     }
 
@@ -849,7 +849,7 @@ internal sealed partial class DocumentViewer
             if (bmp != null) e.Tiles[(tx, ty)] = bmp;
         }
         catch (ObjectDisposedException) { }
-        catch (Exception) { /* un prechargement rate ne gene personne : la tuile sera rendue normalement */ }
+        catch (Exception swallowed) { /* un prechargement rate ne gene personne : la tuile sera rendue normalement */ Diag.Note("DocumentViewer:852", swallowed); }
         finally
         {
             frame?.Dispose();
@@ -1578,7 +1578,7 @@ internal sealed partial class DocumentViewer
     {
         Clipboard.SetContent(package);
         try { Clipboard.Flush(); }
-        catch (Exception) { /* presse-papiers occupe : le contenu est quand meme copie */ }
+        catch (Exception swallowed) { /* presse-papiers occupe : le contenu est quand meme copie */ Diag.Note("DocumentViewer:1581", swallowed); }
     }
 
     // =========================================================================

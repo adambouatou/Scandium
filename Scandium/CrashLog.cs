@@ -32,7 +32,7 @@ internal static class CrashLog
             string text = $"{where}\r\n\r\n{ex?.GetType().Name}: {ex?.Message}\r\n\r\n{FirstLines(ex?.StackTrace, 8)}\r\n\r\n{L.T("Détails complets : ")}{FilePath}";
             MessageBox(IntPtr.Zero, text, L.T("Scandium - erreur"), 0x10 /* MB_ICONERROR */ | 0x40000 /* MB_TOPMOST */);
         }
-        catch (Exception) { }
+        catch (Exception boxFailure) { Program.Trace("Boite d'erreur impossible : " + boxFailure.Message); }
     }
 
     private static string FirstLines(string? s, int count)

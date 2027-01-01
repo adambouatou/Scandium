@@ -33,6 +33,6 @@ internal static class Perf
                 File.AppendAllText(file, $"[{Ms(Origin, Stopwatch.GetTimestamp()),8} ms] {text}\r\n");
             }
         }
-        catch (Exception) { }
+        catch (Exception swallowed) { Diag.Note("Perf:36", swallowed); }
     }
 }

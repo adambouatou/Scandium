@@ -70,10 +70,10 @@ public sealed partial class MainWindow : Window
         }
         HookTabDrag();
         Title = "Scandium";
-        try { AppWindow.SetIcon(IOPath.Combine(AppContext.BaseDirectory, "Assets", "Scandium.ico")); } catch (Exception) { }
+        try { AppWindow.SetIcon(IOPath.Combine(AppContext.BaseDirectory, "Assets", "Scandium.ico")); } catch (Exception swallowed) { Diag.Note("MainWindow.xaml:73", swallowed); }
         UiLocalizer.Apply(RootGrid);                  // textes fixes du XAML dans la langue choisie
         OutlineItem.Text = L.T("Sommaire"); ThumbsItem.Text = L.T("Miniatures");
-        try { HomeLogo.Source = new BitmapImage(AssetUri("scandium-128.png")); } catch (Exception) { }
+        try { HomeLogo.Source = new BitmapImage(AssetUri("scandium-128.png")); } catch (Exception swallowed) { Diag.Note("MainWindow.xaml:76", swallowed); }
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(DragRegion);
@@ -201,7 +201,7 @@ public sealed partial class MainWindow : Window
             tb.ButtonHoverBackgroundColor = hover; tb.ButtonHoverForegroundColor = fg;
             tb.ButtonPressedBackgroundColor = press; tb.ButtonPressedForegroundColor = fg;
         }
-        catch (Exception) { }
+        catch (Exception swallowed) { Diag.Note("MainWindow.xaml:204", swallowed); }
         if (_presentation) return;
         try
         {
@@ -256,7 +256,7 @@ public sealed partial class MainWindow : Window
             if (!_fullscreen && AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored } && AppWindow.Size.Width < w)
                 AppWindow.Resize(new SizeInt32(w, AppWindow.Size.Height));
         }
-        catch (Exception) { }
+        catch (Exception swallowed) { Diag.Note("MainWindow.xaml:259", swallowed); }
     }
 
     private void UpdateTitleBarInsets()
@@ -282,7 +282,7 @@ public sealed partial class MainWindow : Window
             foreach (TabViewItem t in Tabs.TabItems.OfType<TabViewItem>())
                 if (t.Tag is string s && s == HomeTag) t.IsClosable = !alone;
         }
-        catch (Exception) { }
+        catch (Exception swallowed) { Diag.Note("MainWindow.xaml:285", swallowed); }
     }
 
     private void UpdateDragRegion()
@@ -316,7 +316,7 @@ public sealed partial class MainWindow : Window
     private void ApplySettings()
     {
         RootGrid.RequestedTheme = Settings.Theme switch { "Light" => ElementTheme.Light, "Dark" => ElementTheme.Dark, _ => ElementTheme.Default };
-        try { Tabs.IsAddTabButtonVisible = Settings.ShowHome; } catch (Exception) { }   // sans page d'accueil : pas de bouton "+"
+        try { Tabs.IsAddTabButtonVisible = Settings.ShowHome; } catch (Exception swallowed) { Diag.Note("MainWindow.xaml:319", swallowed); }   // sans page d'accueil : pas de bouton "+"
         Visibility toolbarVis = Settings.ShowToolbar ? Visibility.Visible : Visibility.Collapsed;
         if (_fullscreen)
         {
@@ -1239,7 +1239,7 @@ public sealed partial class MainWindow : Window
             w.Renamed += (_, _) => changed(null!, null!);
             _watchers[tab] = w;
         }
-        catch (Exception) { /* dossier reseau, droits... : pas de rechargement automatique */ }
+        catch (Exception swallowed) { /* dossier reseau, droits... : pas de rechargement automatique */ Diag.Note("MainWindow.xaml:1242", swallowed); }
     }
 
     private readonly Dictionary<DocumentTab, int> _reloadRetries = new();
@@ -1300,7 +1300,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            if (!handedOver) { try { doc?.Dispose(); } catch (Exception) { } }     // fichier lu a moitie : ne pas laisser un document ouvert et verrouille
+            if (!handedOver) { try { doc?.Dispose(); } catch (Exception swallowed) { Diag.Note("MainWindow.xaml:1303", swallowed); } }     // fichier lu a moitie : ne pas laisser un document ouvert et verrouille
             if (!silent) ShowToast(L.T("Rechargement impossible : ") + ex.Message);
         }
     }
@@ -1335,7 +1335,7 @@ public sealed partial class MainWindow : Window
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
-        try { _hlWatch?.Stop(); _hlTimer?.Stop(); } catch (Exception) { }
+        try { _hlWatch?.Stop(); _hlTimer?.Stop(); } catch (Exception swallowed) { Diag.Note("MainWindow.xaml:1338", swallowed); }
         WindowInterop.HideTabGhost();
         WindowInterop.StopListening();
         List<string> session = Tabs.TabItems.OfType<TabViewItem>().Where(t => t.Tag is DocumentTab).Select(t => ((DocumentTab)t.Tag).Path).ToList();
@@ -1356,7 +1356,7 @@ public sealed partial class MainWindow : Window
                 Settings.SessionPending = new List<string>();
             }
         }
-        catch (Exception) { }
+        catch (Exception swallowed) { Diag.Note("MainWindow.xaml:1359", swallowed); }
         Settings.Session = session;
         foreach (TabViewItem item in Tabs.TabItems.OfType<TabViewItem>())
             if (item.Tag is DocumentTab tab) { SaveStateOf(tab); UnwatchFile(tab); tab.Dispose(); }
@@ -1371,7 +1371,7 @@ public sealed partial class MainWindow : Window
                 foreach (string f in _restartWith) psi.ArgumentList.Add(f);
                 System.Diagnostics.Process.Start(psi);
             }
-            catch (Exception) { }
+            catch (Exception swallowed) { Diag.Note("MainWindow.xaml:1374", swallowed); }
         }
     }
 
@@ -1599,7 +1599,7 @@ public sealed partial class MainWindow : Window
         {
             _outlineSyncing = true;
             try { OutlineList.SelectedItem = target.View; OutlineList.ScrollIntoView(target.View); }
-            catch (Exception) { }
+            catch (Exception swallowed) { Diag.Note("MainWindow.xaml:1602", swallowed); }
             finally { _outlineSyncing = false; }
         }
     }

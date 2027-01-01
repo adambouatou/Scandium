@@ -86,7 +86,7 @@ internal static class WindowInterop
             if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
             SetForegroundWindow(hwnd);
         }
-        catch (Exception) { }
+        catch (Exception swallowed) { Diag.Note("WindowInterop:89", swallowed); }
     }
 
     // ---- reception ---------------------------------------------------------------------
@@ -117,7 +117,7 @@ internal static class WindowInterop
                     if (MinWidthPx > 0) Marshal.WriteInt32(lParam, 24, MinWidthPx);
                     if (MinHeightPx > 0) Marshal.WriteInt32(lParam, 28, MinHeightPx);
                 }
-                catch (Exception) { }
+                catch (Exception swallowed) { Diag.Note("WindowInterop:120", swallowed); }
                 return r;
             }
             if (msg == WM_COPYDATA && lParam != IntPtr.Zero)
@@ -132,7 +132,7 @@ internal static class WindowInterop
                         return (IntPtr)1;
                     }
                 }
-                catch (Exception) { }
+                catch (Exception swallowed) { Diag.Note("WindowInterop:135", swallowed); }
             }
             return DefSubclassProc(h, msg, wParam, lParam);
         };
@@ -141,7 +141,7 @@ internal static class WindowInterop
 
     public static void StopListening()
     {
-        try { if (_proc != null && _hwnd != IntPtr.Zero) RemoveWindowSubclass(_hwnd, _proc, (UIntPtr)1); } catch (Exception) { }
+        try { if (_proc != null && _hwnd != IntPtr.Zero) RemoveWindowSubclass(_hwnd, _proc, (UIntPtr)1); } catch (Exception swallowed) { Diag.Note("WindowInterop:144", swallowed); }
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]

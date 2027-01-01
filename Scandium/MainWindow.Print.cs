@@ -551,7 +551,7 @@ public sealed partial class MainWindow
                     byte[]? seed = classic is { } cd && cd.Name == p.Name ? cd.DevMode : null;
                     (dm, caps, list) = await Task.Run(() => (seed != null ? PrinterApi.Validate(p.Name, seed) : PrinterApi.GetDefaultDevMode(p.Name), PrinterApi.GetCaps(p), PrinterApi.GetPapers(p)));
                 }
-                catch (Exception) { }
+                catch (Exception swallowed) { Diag.Note("MainWindow.Print:554", swallowed); }
                 baseModes[p.Name] = dm;
                 capsCache[p.Name] = caps;
                 paperCache[p.Name] = list;

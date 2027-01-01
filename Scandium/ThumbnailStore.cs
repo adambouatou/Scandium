@@ -57,6 +57,6 @@ internal static class ThumbnailStore
 
     public static void Delete(string documentPath)
     {
-        try { File.Delete(PathFor(documentPath)); } catch (Exception) { }
+        try { File.Delete(PathFor(documentPath)); } catch (Exception swallowed) { Diag.Note("ThumbnailStore:60", swallowed); }
     }
 }

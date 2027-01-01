@@ -106,7 +106,7 @@ public sealed partial class MainWindow
         void Add(string label, string value) { if (!string.IsNullOrWhiteSpace(value)) rows.Add((label, value)); }
 
         long size = 0;
-        try { size = new FileInfo(tab.Path).Length; } catch (Exception) { }
+        try { size = new FileInfo(tab.Path).Length; } catch (Exception swallowed) { Diag.Note("MainWindow.Dialogs:109", swallowed); }
         (float wPt, float hPt) = doc.GetPageSize(0);
 
         string encryption = doc.GetMetadata("encryption");

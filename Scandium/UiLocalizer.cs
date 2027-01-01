@@ -15,7 +15,7 @@ internal static class UiLocalizer
     public static void Apply(DependencyObject root)
     {
         if (L.Code == "fr") return;
-        try { Walk(root, 0); } catch (Exception) { /* une traduction manquee ne doit jamais empecher le demarrage */ }
+        try { Walk(root, 0); } catch (Exception swallowed) { /* une traduction manquee ne doit jamais empecher le demarrage */ Diag.Note("UiLocalizer:18", swallowed); }
     }
 
     private static void Walk(DependencyObject? d, int depth)

@@ -205,7 +205,7 @@ internal sealed partial class PdfDocument : IDisposable
         }
         catch (EntryPointNotFoundException) { _noTrimExport = true; }
         catch (DllNotFoundException) { _noTrimExport = true; }
-        catch (Exception) { }
+        catch (Exception swallowed) { Diag.Note("PdfDocument:208", swallowed); }
     }
 
     public int PageCount { get; private set; }
@@ -848,7 +848,7 @@ internal sealed partial class PdfDocument : IDisposable
             Monitor.PulseAll(_queueLock);
         }
         // Les demandes jamais executees doivent se terminer : sinon les indicateurs "occupe" de l'affichage (prefetch, liens, tuiles) restent bloques.
-        foreach (Job j in pending) { try { j.Cancel(); } catch (Exception) { } }
+        foreach (Job j in pending) { try { j.Cancel(); } catch (Exception swallowed) { Diag.Note("PdfDocument:851", swallowed); } }
         lock (_sync)
         {
             if (_handle != IntPtr.Zero)

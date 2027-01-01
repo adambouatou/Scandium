@@ -726,6 +726,17 @@ static class T
             try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { }
         }
 
+        Console.WriteLine("\n25. Limitation des lignes de journal répétées (LogThrottle)");
+        {
+            var th = new LogThrottle(1000, 3);
+            True("première occurrence écrite", th.Allow("a", 0, out int sk) && sk == 0);
+            True("répétition immédiate ignorée", !th.Allow("a", 10, out _) && !th.Allow("a", 20, out _));
+            True("autre clé indépendante", th.Allow("b", 30, out _));
+            True("après l'intervalle : écrite avec le nombre d'ignorées", th.Allow("a", 1500, out sk) && sk == 2);
+            th.Allow("c", 1600, out _); th.Allow("d", 1700, out _);
+            True("trop de clés : la table est vidée sans erreur", th.Allow("e", 1800, out _) && th.Allow("a", 1801, out _));
+        }
+
         Console.WriteLine($"\n{total - fails}/{total} vérifications réussies");
         return fails == 0 ? 0 : 1;
     }

@@ -365,7 +365,7 @@ public sealed partial class MainWindow
 
         var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 0, 0, 6) };
         var logo = new Image { Width = 48, Height = 48 };
-        try { logo.Source = new BitmapImage(AssetUri("scandium-128.png")); } catch (Exception) { }
+        try { logo.Source = new BitmapImage(AssetUri("scandium-128.png")); } catch (Exception swallowed) { Diag.Note("MainWindow.SettingsPage:368", swallowed); }
         brand.Children.Add(logo);
         brand.Children.Add(new TextBlock { Text = L.T("À propos de Scandium"), Style = BodyStrongStyle, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 250 });
         right.Children.Add(brand);

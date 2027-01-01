@@ -1,4 +1,4 @@
-﻿// =============================================================================
+// =============================================================================
 //  AppData.cs - reglages, historique des fichiers et favoris (fichier JSON)
 //  %LOCALAPPDATA%\Scandium\data.json
 //  Equivalent de SumatraPDF-settings.txt : etat de lecture par fichier, liste des
@@ -102,7 +102,7 @@ internal sealed class AppData
         catch (Exception)
         {
             data = new AppData();       // fichier illisible : on repart de zero (jamais d'exception)
-            try { File.Copy(file, file + ".corrupt", overwrite: true); } catch (Exception) { }   // mais on garde l'ancien fichier : le prochain enregistrement l'ecraserait
+            try { File.Copy(file, file + ".corrupt", overwrite: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // mais on garde l'ancien fichier : le prochain enregistrement l'ecraserait
         }
         data.FilePath = file;
         data.LoadedUtc = DateTime.UtcNow;
@@ -167,7 +167,7 @@ internal sealed class AppData
             if (!_settingsBaseline.TryGetValue(n, out string? b) || !theirs.TryGetValue(n, out string? t)) continue;
             if (ours[n] == b && t != b)
             {
-                try { p.SetValue(Settings, JsonSerializer.Deserialize(t, p.PropertyType, Json)); } catch (Exception) { }
+                try { p.SetValue(Settings, JsonSerializer.Deserialize(t, p.PropertyType, Json)); } catch (Exception e) when (e is JsonException or NotSupportedException or InvalidOperationException or ArgumentException) { }   // reglage illisible : la valeur par defaut reste
             }
         }
     }
@@ -190,7 +190,7 @@ internal sealed class AppData
                 foreach (FavoriteEntry f in disk.Favorites)
                     if (f.AddedUtc > LoadedUtc && FindFavorite(f.Path, f.Page) == null) Favorites.Add(f);
         }
-        catch (Exception) { /* fichier en cours d'ecriture par l'autre fenetre : on ecrit quand meme le notre */ }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { /* fichier en cours d'ecriture par l'autre fenetre : on ecrit quand meme le notre */ }
     }
 
     // ---------------------------------------------------------------------
@@ -268,7 +268,7 @@ internal static class AppPaths
         string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string dir = System.IO.Path.Combine(root, "Scandium"), old = System.IO.Path.Combine(root, "FluentPdfReader");
         try { if (!Directory.Exists(dir) && Directory.Exists(old)) Directory.Move(old, dir); }
-        catch (Exception) { /* autre fenetre en train de le faire, dossier verrouille... : on repart simplement d'un dossier neuf */ }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* autre fenetre en train de le faire, dossier verrouille... : on repart simplement d'un dossier neuf */ }
         return dir;
     }
 }

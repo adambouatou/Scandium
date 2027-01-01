@@ -139,7 +139,7 @@ internal sealed class DocumentTab : IDisposable
         PdfDocument old = Doc;
         Doc = newDoc;
         AnnotsDirty = false;
-        try { if (HideAnnots) newDoc.HideAnnotations = true; } catch (Exception) { }
+        try { if (HideAnnots) newDoc.HideAnnotations = true; } catch (Exception swallowed) { Diag.Note("DocumentTab:142", swallowed); }
         Outline = null;
         OutlineOpen.Clear();
         OutlineChecked = false;

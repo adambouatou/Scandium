@@ -577,13 +577,13 @@ public sealed partial class MainWindow
         package.SetText(text);
         Clipboard.SetContent(package);
         try { Clipboard.Flush(); }                  // sans Flush, le contenu disparait si l'application se ferme juste apres
-        catch (Exception) { /* presse-papiers occupe : le contenu est quand meme copie */ }
+        catch (Exception swallowed) { /* presse-papiers occupe : le contenu est quand meme copie */ Diag.Note("MainWindow.Commands:580", swallowed); }
     }
 
     private static void ShowInExplorer(string path)
     {
         try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true }); }
-        catch (Exception) { }
+        catch (Exception swallowed) { Diag.Note("MainWindow.Commands:586", swallowed); }
     }
 
     private async Task PrintAsync()
