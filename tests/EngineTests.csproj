@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests du MOTEUR : les vrais fichiers source de l'application (PdfDocument, journaux, donnees) + la vraie MuPdfNative.dll. Windows x64 seulement. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+    <StartupObject>EngineTests</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Scandium/Core/*.cs" />
+    <Compile Include="../Scandium/PdfDocument.cs" />
+    <Compile Include="../Scandium/PdfDocument.Annotations.cs" />
+    <Compile Include="../Scandium/Diag.cs" />
+    <Compile Include="../Scandium/Perf.cs" />
+    <Compile Include="../Scandium/AssemblyInfo.cs" />
+    <Compile Include="EngineTests.cs" />
+    <None Include="../Scandium/MuPdfNative.dll" Link="MuPdfNative.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

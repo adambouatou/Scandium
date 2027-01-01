@@ -25,6 +25,8 @@ jobs:
           dotnet-version: 8.0.x
       - name: Tests de logique
         run: dotnet run --project tests/LogiqueTests.csproj -c Release
+      - name: Tests du moteur (PDF corrompu, protege, enorme, supprime, memoire)
+        run: dotnet run --project tests/EngineTests.csproj -c Release
       - name: Numéro de version
         id: ver
         shell: pwsh
