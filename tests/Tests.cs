@@ -722,7 +722,7 @@ static class T
             for (int i = 0; i < par.Length; i++) { int wr = i; par[i] = System.Threading.Tasks.Task.Run(() => { for (int k = 0; k < 50; k++) LogFile.Append(lg, $"{wr}:{k}\n", 1_000_000); }); }
             System.Threading.Tasks.Task.WaitAll(par);
             int lines = System.IO.File.ReadAllLines(lg).Length;
-            True($"8 écrivains en parallèle : aucune ligne perdue ({lines}/400)", lines >= 390);
+            True($"8 écrivains en parallèle : aucune ligne perdue ({lines}/400)", lines == 400);
             try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { }
         }
 
