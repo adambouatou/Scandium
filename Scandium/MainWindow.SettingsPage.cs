@@ -48,7 +48,6 @@ public sealed partial class MainWindow
             close.Click += (_, _) => _ = CloseTabAsync(created);
             menu.Items.Add(close);
             tab.ContextFlyout = menu;
-            LockTabDrag(tab);
             Tabs.TabItems.Add(tab);
         }
         Tabs.SelectedItem = tab;

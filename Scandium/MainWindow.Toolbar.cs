@@ -80,54 +80,6 @@ public sealed partial class MainWindow
             if (info[i].IsDivider) kids[i].Visibility = show[i] ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>
-    /// Plus aucun glisser-déposer Windows pour les onglets (il écrivait « Déplacer » dans la langue de Windows) :
-    /// on coupe tout ce que le TabView pourrait encore démarrer, y compris la liste interne des onglets.
-    /// </summary>
-    private ListViewBase? _tabList;
-    private bool _tabListHooked;
-    private readonly HashSet<TabViewItem> _dragLockedTabs = new();
-
-    /// <summary>Un onglet ne lance jamais le glisser-deposer de Windows (icone "interdit" + "Deplacer") : le glisser est gere par l'application.</summary>
-    private void LockTabDrag(TabViewItem item)
-    {
-        try
-        {
-            item.CanDrag = false;
-            if (_dragLockedTabs.Add(item)) item.DragStarting += (_, e) => e.Cancel = true;
-        }
-        catch (Exception) { }
-    }
-
-    private void DisableNativeTabDrag()
-    {
-        try
-        {
-            Tabs.CanDragTabs = false; Tabs.CanReorderTabs = false; Tabs.AllowDrop = false;
-            foreach (TabViewItem ti in Tabs.TabItems.OfType<TabViewItem>()) LockTabDrag(ti);     // y compris Accueil et Parametres
-            _tabList ??= FindDescendant<ListViewBase>(Tabs);      // liste interne des onglets (modele applique apres le chargement)
-            if (_tabList != null)
-            {
-                _tabList.CanDragItems = false; _tabList.CanReorderItems = false; _tabList.AllowDrop = false;
-                if (!_tabListHooked) { _tabList.DragItemsStarting += (_, e) => e.Cancel = true; _tabListHooked = true; }
-            }
-        }
-        catch (Exception ex) { CrashLog.Write(L.T("Erreur glisser des onglets (ignorée)"), ex); }
-    }
-
-    private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
-    {
-        int n = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root);
-        for (int i = 0; i < n; i++)
-        {
-            DependencyObject c = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
-            if (c is T t) return t;
-            T? r = FindDescendant<T>(c);
-            if (r != null) return r;
-        }
-        return null;
-    }
-
     // =========================================================================
     //  BARRE DE MENUS : un menu par groupe de commandes (memes noms, memes raccourcis affiches que la palette Ctrl+K)
     // =========================================================================

@@ -22,6 +22,8 @@ internal sealed class StartupOptions
     public bool InvertColors { get; private set; }
     public (int X, int Y)? WindowPos { get; private set; }      // -pos X,Y   : position de la fenetre (onglet detache)
     public (int W, int H)? WindowSize { get; private set; }    // -size L,H   : taille de la fenetre
+    /// <summary>-backing FICHIER : copie temporaire contenant des annotations non enregistrees (onglet detache) ; ouverte a la place du fichier.</summary>
+    public string? BackingPath { get; private set; }
 
     public static StartupOptions Parse(IEnumerable<string> args)
     {
@@ -52,6 +54,7 @@ internal sealed class StartupOptions
                     case "presentation": o.Presentation = true; break;
                     case "fullscreen": o.Fullscreen = true; break;
                     case "invert-colors": o.InvertColors = true; break;
+                    case "backing": o.BackingPath = Next(); break;
                     case "pos": o.WindowPos = ParsePair(Next()); break;
                     case "size": { var sz = ParsePair(Next()); if (sz is { } z && z.X > 200 && z.Y > 150) o.WindowSize = (z.X, z.Y); break; }
                 }

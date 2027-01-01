@@ -68,7 +68,7 @@ public sealed partial class MainWindow : Window
             TitleRow.FlowDirection = FlowDirection.LeftToRight;
             PageScroll.FlowDirection = FlowDirection.LeftToRight;
         }
-        HookTabDrag();
+        HookTabStrip();
         Title = "Scandium";
         try { AppWindow.SetIcon(IOPath.Combine(AppContext.BaseDirectory, "Assets", "Scandium.ico")); } catch (Exception swallowed) { Diag.Note("MainWindow.xaml:73", swallowed); }
         UiLocalizer.Apply(RootGrid);                  // textes fixes du XAML dans la langue choisie
@@ -79,7 +79,7 @@ public sealed partial class MainWindow : Window
         SetTitleBar(DragRegion);
         AppWindow.Resize(new SizeInt32(1360, 860));
         ApplyStartupPlacement(App.Startup);
-        WindowInterop.Listen(Hwnd, OnExternalOpenRequest);      // recoit les onglets glisses depuis une autre fenetre Scandium
+        WindowInterop.Listen(Hwnd, OnTransferReceived, OnTransferAck);      // onglets envoyes par une autre fenetre Scandium, accuses de reception
 
         // La zone de lecture : le visualiseur gere les pages, la souris et la molette.
         PageScroll.Content = _surface;
@@ -118,7 +118,7 @@ public sealed partial class MainWindow : Window
         Closed += OnWindowClosed;
         RootGrid.Loaded += async (_, _) =>
         {
-            try { DisableNativeTabDrag(); UpdateTitleBarInsets(); OnThemeChanged(); UpdateMinimumWindowSize(); await StartupAsync(); }
+            try { UpdateTitleBarInsets(); OnThemeChanged(); UpdateMinimumWindowSize(); await StartupAsync(); }
             catch (Exception ex) { CrashLog.Show(L.T("Erreur au démarrage (chargement de la fenêtre)"), ex); }
         };
         RootGrid.SizeChanged += (_, _) => UpdateTitleBarInsets();
@@ -354,6 +354,10 @@ public sealed partial class MainWindow : Window
         StartupOptions opts = App.Startup;
 
         var files = opts.Files.Where(File.Exists).ToList();
+        TabTransfer.CleanOld(TabTransfer.TransferDir, TimeSpan.FromDays(1), DateTime.UtcNow);       // copies temporaires d'une session interrompue
+        // Onglet detache avec des annotations non enregistrees : un seul fichier, et la copie doit etre dans notre dossier temporaire.
+        string? backing = files.Count == 1 && opts.BackingPath is { } bp && TabTransfer.IsUnder(bp, TabTransfer.TransferDir)
+            && string.Equals(IOPath.GetExtension(bp), ".pdf", StringComparison.OrdinalIgnoreCase) && File.Exists(bp) ? opts.BackingPath : null;
 
         if (Program.IsLeader) StartOpenQueue();      // fenêtre qui reçoit les fichiers lancés depuis l'Explorateur (voir Program.TryForwardToLeader)
 
@@ -363,7 +367,7 @@ public sealed partial class MainWindow : Window
         if (alone && Settings.SessionPending.Count > 0) { Settings.SessionPending = new List<string>(); _data.Save(); }
 
         foreach (string f in files)
-            await OpenPathAsync(f, select: f == files.Last(), startPage: opts.Files.Contains(f) ? opts.Page : null, startZoom: opts.Zoom, startView: opts.View, startContinuous: opts.Continuous);
+            await OpenPathAsync(f, select: f == files.Last(), startPage: opts.Files.Contains(f) ? opts.Page : null, startZoom: opts.Zoom, startView: opts.View, startContinuous: opts.Continuous, backingPath: backing);
 
         if (opts.InvertColors) { Settings.Colors = ColorMode.Inverted; _viewer.SetColors(ColorMode.Inverted); }
         EnsureHomeTab();       // rien d'ouvert : la page d'accueil est la page par defaut
@@ -422,13 +426,12 @@ public sealed partial class MainWindow : Window
         close.Click += (_, _) => _ = CloseTabAsync(item);
         menu.Items.Add(close);
         item.ContextFlyout = menu;
-        LockTabDrag(item);
         Tabs.TabItems.Add(item);
         Tabs.SelectedItem = item;
     }
 
     private async Task<DocumentTab?> OpenPathAsync(string path, bool select = true, int? startPage = null,
-                                                   double? startZoom = null, PageArrangement? startView = null, bool? startContinuous = null)
+                                                   double? startZoom = null, PageArrangement? startView = null, bool? startContinuous = null, string? backingPath = null)
     {
         try { path = IOPath.GetFullPath(path); }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or System.Security.SecurityException)
@@ -439,7 +442,7 @@ public sealed partial class MainWindow : Window
 
         // Deja en cours d'ouverture (double clic, glisser-deposer repete) : on n'ouvre pas deux fois le meme fichier.
         if (!_opening.Add(path.ToLowerInvariant())) return null;
-        try { return await OpenPathCoreAsync(path, select, startPage, startZoom, startView, startContinuous); }
+        try { return await OpenPathCoreAsync(path, select, startPage, startZoom, startView, startContinuous, backingPath); }
         finally { _opening.Remove(path.ToLowerInvariant()); }
     }
 
@@ -522,7 +525,7 @@ public sealed partial class MainWindow : Window
         return null;
     }
 
-    private async Task<DocumentTab?> OpenPathCoreAsync(string path, bool select, int? startPage, double? startZoom, PageArrangement? startView, bool? startContinuous)
+    private async Task<DocumentTab?> OpenPathCoreAsync(string path, bool select, int? startPage, double? startZoom, PageArrangement? startView, bool? startContinuous, string? backingPath)
     {
         // Deja ouvert : on revient simplement sur son onglet.
         foreach (object obj in Tabs.TabItems)
@@ -542,7 +545,7 @@ public sealed partial class MainWindow : Window
             string? pw = password;
             (bool ok, PdfDocument? d, OpenStatus status, string error) = await Task.Run(() =>
             {
-                bool r = PdfDocument.TryOpen(path, pw, out PdfDocument? dd, out OpenStatus st);
+                bool r = PdfDocument.TryOpen(backingPath ?? path, pw, out PdfDocument? dd, out OpenStatus st);
                 return (r, dd, st, r ? "" : MuPdfNativeLastError());
             });
             if (ok) { doc = d; break; }
@@ -574,6 +577,7 @@ public sealed partial class MainWindow : Window
         try
         {
             tab = new DocumentTab(doc!, path, password);
+            if (backingPath != null) tab.UseBacking(backingPath);       // annotations non enregistrees venues d'une autre fenetre : copie temporaire ouverte a la place du fichier
             FileRecord? state = Settings.RememberState ? _data.Find(path) : null;
             if (startPage != null || startZoom != null || startView != null)
             {
@@ -605,7 +609,6 @@ public sealed partial class MainWindow : Window
 
         // Ouvert depuis l'onglet "Nouvel onglet" : le document prend sa place (comme SumatraPDF).
         TabViewItem? homeTab = select && Tabs.SelectedItem is TabViewItem hs && hs.Tag is string ht && ht == HomeTag ? hs : null;
-        LockTabDrag(item);
         Tabs.TabItems.Add(item);
         if (select) Tabs.SelectedItem = item;
         if (homeTab != null) Tabs.TabItems.Remove(homeTab);
@@ -618,33 +621,14 @@ public sealed partial class MainWindow : Window
 
     private static string MuPdfNativeLastError() => L.T("Le fichier est illisible, endommagé ou d'un format non pris en charge.");
 
-    // Glisser un onglet hors de la barre d'onglets :
-    //   - depose sur une AUTRE fenetre Scandium : le document s'y ouvre dans un nouvel onglet ;
-    //   - depose ailleurs (bureau, autre application) : nouvelle fenetre, placee la ou on a lache l'onglet ;
-    //   - depose sur la zone de lecture de CETTE fenetre (vers l'interieur) : nouvelle fenetre aussi ; sur sa barre d'onglets : reordonner.
-    // Dans les deux cas l'onglet est ensuite ferme ici. Page et zoom suivent (data.json / message).
-    private bool _tearing;
     private IntPtr Hwnd => WindowNative.GetWindowHandle(this);
 
-    // =========================================================================
-    //  GLISSER UN ONGLET : gere entierement par l'application (aucun glisser-deposer Windows).
-    //  Avantage : plus aucun texte "Deplacer" ni icone "interdit" pres du curseur, quelle que soit la langue.
-    //   - dans la barre d'onglets : l'onglet suit la souris (reordonnancement)
-    //   - lache en dehors de la barre (zone de lecture, bureau, autre fenetre) : nouvelle fenetre / fusion, comme l'Explorateur
-    // =========================================================================
-    private TabViewItem? _pdItem;
-    private Windows.Foundation.Point _pdStart;
-    private bool _pdActive, _reordering;
-    private int _pdOrigIndex = -1;          // place de l'onglet au debut du glisser (pour Echap)
-
-    private void HookTabDrag()
+    // Le glisser-deposer des onglets (reordonnancement, nouvelle fenetre, autre fenetre, fichier depuis l'Explorateur) est dans MainWindow.TabDrag.cs :
+    // c'est celui de Windows, gere par le TabView. Ici : seulement le suivi de la souris pour la mise en evidence des onglets.
+    private void HookTabStrip()
     {
-        Tabs.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnTabsPointerPressed), true);
         Tabs.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(OnTabsPointerMoved), true);
-        Tabs.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(OnTabsPointerReleased), true);
-        Tabs.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(OnTabsPointerCaptureLost), true);
-        Tabs.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler(OnTabsPointerCaptureLost), true);
-        Tabs.AddHandler(UIElement.PointerExitedEvent, new PointerEventHandler((_, _) => { _lastTabPos = null; if (!_pdActive) SyncTabHighlight(null); }), true);
+        Tabs.AddHandler(UIElement.PointerExitedEvent, new PointerEventHandler((_, _) => { _lastTabPos = null; if (_dragItem == null) SyncTabHighlight(null); }), true);
         Activated += (_, _) => DispatcherQueue.TryEnqueue(() => SyncTabHighlight(null));
         StartTabHighlightWatchdog();
     }
@@ -761,7 +745,7 @@ public sealed partial class MainWindow : Window
             for (int i = 0; i < count; i++)
             {
                 if (Tabs.TabItems[i] is not TabViewItem t) continue;
-                bool selected = ReferenceEquals(t, Tabs.SelectedItem), hover = i == hit && !_pdActive;
+                bool selected = ReferenceEquals(t, Tabs.SelectedItem), hover = i == hit && _dragItem == null;
                 VisualStateManager.GoToState(t, selected ? (hover ? "PointerOverSelected" : "Selected") : (hover ? "PointerOver" : "Normal"), false);
                 // Cause reelle du "deuxieme onglet blanc" (vue dans tabs.log) : apres un glisser, le groupe d'etats "glisser-deposer"
                 // reste sur DragDropVisualVisible (fond blanc + bordure) alors que l'onglet n'est pas selectionne. Nous gerons le glisser nous-memes : jamais visible.
@@ -771,168 +755,19 @@ public sealed partial class MainWindow : Window
         catch (Exception) { }
     }
 
-    private void OnTabsPointerPressed(object sender, PointerRoutedEventArgs e)
-    {
-        try
-        {
-            _pdItem = null; _pdActive = false;
-            DisableNativeTabDrag();          // a chaque appui : plus aucun glisser-deposer "classique" du TabView (son image d'onglet s'ajouterait a la notre)
-            var pt = e.GetCurrentPoint(Tabs);
-            if (!pt.Properties.IsLeftButtonPressed) return;
-            DependencyObject? d = e.OriginalSource as DependencyObject;
-            while (d != null && d is not TabViewItem)
-            {
-                if (d is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase) return;     // bouton de fermeture : pas un glisser
-                d = VisualTreeHelper.GetParent(d);
-            }
-            if (d is TabViewItem item && Tabs.TabItems.Contains(item)) { _pdItem = item; _pdStart = pt.Position; }
-        }
-        catch (Exception) { _pdItem = null; }
-    }
-
     private void OnTabsPointerMoved(object sender, PointerRoutedEventArgs e)
     {
-        try { _lastTabPos = e.GetCurrentPoint(Tabs).Position; } catch (Exception) { }
-        if (!_pdActive) { try { SyncTabHighlight(e.GetCurrentPoint(Tabs).Position, force: false); } catch (Exception) { } }
-        if (_pdItem == null) return;
         try
         {
-            var pt = e.GetCurrentPoint(Tabs);
-            if (!pt.Properties.IsLeftButtonPressed) { EndTabPointerDrag(false); return; }
-            if (!_pdActive)
-            {
-                if (Math.Abs(pt.Position.X - _pdStart.X) < 8 && Math.Abs(pt.Position.Y - _pdStart.Y) < 8) return;
-                _pdActive = true;
-                if (!ReferenceEquals(Tabs.SelectedItem, _pdItem)) Tabs.SelectedItem = _pdItem;    // un seul onglet en evidence : celui que l'on glisse
-                _pdItem.CanDrag = false;
-                _pdOrigIndex = Tabs.TabItems.IndexOf(_pdItem);
-                Tabs.CapturePointer(e.Pointer);          // on suit la souris meme hors de la fenetre
-                _ghostReady = false; _ghostPx = null;
-                if (_pdItem.Tag is DocumentTab) _ = BeginTabGhostAsync(_pdItem);         // (Accueil / Parametres : pas d'image, ils ne sortent pas) copie d'image de l'onglet (icone, titre, croix) : il "vole" sous le curseur hors de la barre
-            }
-
-            // Comme l'Explorateur : dans la barre d'onglets l'onglet se deplace en direct ; hors de la barre il la quitte
-            // (les autres se resserrent) et son image suit le curseur.
-            // Accueil et Parametres ne peuvent pas quitter la barre : ils restent visibles, sans image qui suit le curseur, et ne se reordonnent que dans la barre.
-            bool detachable = _pdItem.Tag is DocumentTab;
-            bool onStrip = !detachable || WindowInterop.IsOnTabStrip(Hwnd);
-            _pdItem.Visibility = onStrip || Tabs.TabItems.Count <= 1 ? Visibility.Visible : Visibility.Collapsed;
-            UpdateGhost(outside: !onStrip);
-            if (onStrip) ReorderTabTo(_pdItem, pt.Position.X);
+            _lastTabPos = e.GetCurrentPoint(Tabs).Position;
+            if (_dragItem == null) SyncTabHighlight(_lastTabPos, force: false);
         }
-        catch (Exception) { EndTabPointerDrag(false); }
-    }
-
-    private int _ghostToken;
-    private byte[]? _ghostPx;
-    private int _ghostPw, _ghostPh;
-    private bool _ghostReady;
-
-    /// <summary>Prepare l'image de l'onglet (RenderTargetBitmap). Elle n'est affichee que lorsque le curseur est hors de la barre d'onglets.</summary>
-    private async Task BeginTabGhostAsync(TabViewItem item)
-    {
-        int token = ++_ghostToken;
-        try
-        {
-            var rtb = new RenderTargetBitmap();
-            await rtb.RenderAsync(item);
-            if (token != _ghostToken || !_pdActive) return;
-            Windows.Storage.Streams.IBuffer buf = await rtb.GetPixelsAsync();
-            if (token != _ghostToken || !_pdActive) return;
-            _ghostPx = buf.ToArray(); _ghostPw = rtb.PixelWidth; _ghostPh = rtb.PixelHeight;
-            // L'onglet est (semi-)transparent sur le Mica : on le pose sur un fond uni du theme, sinon l'image qui suit le curseur est quasi invisible.
-            bool darkTheme = _themeKey == "Dark";
-            int br = darkTheme ? 0x2C : 0xF9, bgc = darkTheme ? 0x2C : 0xF9, bb = darkTheme ? 0x2C : 0xF9;
-            byte[] px = _ghostPx;
-            for (int i = 0; i + 3 < px.Length; i += 4)
-            {
-                int inv = 255 - px[i + 3];                      // pixels pre-multiplies (BGRA) : sortie = source + (1 - alpha) * fond
-                px[i] = (byte)Math.Min(255, px[i] + bb * inv / 255);
-                px[i + 1] = (byte)Math.Min(255, px[i + 1] + bgc * inv / 255);
-                px[i + 2] = (byte)Math.Min(255, px[i + 2] + br * inv / 255);
-                px[i + 3] = 255;
-            }
-        }
-        catch (Exception) { _ghostPx = null; }
-        if (token != _ghostToken || !_pdActive) return;
-        _ghostReady = true;
-        UpdateGhost(outside: !WindowInterop.IsOnTabStrip(Hwnd));
-    }
-
-    private void UpdateGhost(bool outside)
-    {
-        if (!outside) { if (WindowInterop.GhostVisible) WindowInterop.HideTabGhost(); return; }
-        if (WindowInterop.GhostVisible) { WindowInterop.MoveTabGhost(); return; }
-        if (!_ghostReady) return;
-        if (_ghostPx != null) WindowInterop.ShowBitmapGhost(_ghostPx, _ghostPw, _ghostPh);
-    }
-
-    private void ReorderTabTo(TabViewItem item, double x)
-    {
-        int count = Tabs.TabItems.Count, from = Tabs.TabItems.IndexOf(item);
-        if (count < 2 || from < 0) return;
-        int target = -1;
-        for (int i = 0; i < count; i++)
-        {
-            if (Tabs.ContainerFromIndex(i) is not FrameworkElement c || c.ActualWidth <= 0) continue;
-            double left = c.TransformToVisual(Tabs).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
-            if (x >= left && x < left + c.ActualWidth) { target = i; break; }
-        }
-        if (target < 0 || target == from) return;
-
-        object? before = Tabs.SelectedItem;
-        _reordering = true;
-        try
-        {
-            Tabs.TabItems.RemoveAt(from);
-            Tabs.TabItems.Insert(target, item);
-            Tabs.SelectedItem = item;
-            Tabs.UpdateLayout();                          // positions a jour avant le prochain mouvement
-        }
-        finally { _reordering = false; }
-        if (!ReferenceEquals(before, Tabs.SelectedItem)) { ShowCurrentTab(); SyncSettingsHost(); }
-        ScheduleTabHighlightSync();          // le voisin qui a ete selectionne un instant ne doit pas rester en evidence
-    }
-
-    private async void OnTabsPointerReleased(object sender, PointerRoutedEventArgs e)
-    {
-        TabViewItem? item = _pdItem;
-        bool active = _pdActive;
-        EndTabPointerDrag(true, keepHidden: true);           // l'image disparait avant de chercher la fenetre sous le curseur
-        // Sur NOTRE barre d'onglets = simple reordonnancement. Si la barre d'une autre fenetre la recouvre, ce n'est plus la notre.
-        bool onOwnStrip = WindowInterop.IsOnTabStrip(Hwnd) && WindowInterop.WhatIsUnderCursor(Hwnd, out _) == WindowInterop.DropTarget.OwnWindow;
-        bool outside = active && item?.Tag is DocumentTab && !onOwnStrip;      // seuls les onglets de document sortent de la barre
-        if (!outside && item != null) item.Visibility = Visibility.Visible;        // lache hors de la barre : l'onglet reste cache le temps de la decision
-        if (item == null || !active) return;
-        try
-        {
-            if (outside) await DetachTabAsync(item, fromDrag: true);
-        }
-        catch (Exception ex) { ShowToast(L.T("Erreur : ") + ex.Message); }
-        finally
-        {
-            // Rien n'a ete deplace (annule, rien a faire...) : l'onglet reprend sa place dans la barre.
-            if (outside && Tabs.TabItems.Contains(item)) item.Visibility = Visibility.Visible;
-            ResetTabVisualStates();
-        }
-    }
-
-    /// <summary>Echap pendant le glisser d'un onglet : on abandonne sans rien deplacer. Renvoie vrai s'il y avait un glisser.</summary>
-    private bool CancelTabPointerDrag()
-    {
-        if (!_pdActive) return false;
-        EndTabPointerDrag(false);
-        return true;
-    }
-
-    private void OnTabsPointerCaptureLost(object sender, PointerRoutedEventArgs e)
-    {
-        if (_pdActive && _pdItem != null) EndTabPointerDrag(false);
+        catch (Exception swallowed) { Diag.Note("MainWindow.TabsPointerMoved", swallowed); }
     }
 
     /// <summary>
-    /// Pendant le glisser, la souris est captee par la barre d'onglets : l'onglet saisi ne recoit jamais "bouton relache" ni "souris partie"
-    /// et resterait dans l'etat visuel "survole / enfonce" (donc en evidence) en plus de l'onglet selectionne. On remet chaque onglet dans son etat normal.
+    /// Apres un glisser, l'onglet saisi ne recoit ni "bouton relache" ni "souris partie" et peut rester dans l'etat visuel "survole / enfonce"
+    /// (donc en evidence) en plus de l'onglet selectionne. On remet chaque onglet dans son etat normal.
     /// </summary>
     private void ResetTabVisualStates()
     {
@@ -947,110 +782,6 @@ public sealed partial class MainWindow : Window
         }
         Reset();
         DispatcherQueue.TryEnqueue(Reset);              // et encore apres la mise en page, au cas ou un etat serait remis par le controle
-    }
-
-    private void EndTabPointerDrag(bool released, bool keepHidden = false)
-    {
-        TabViewItem? item = _pdItem;
-        bool wasActive = _pdActive;
-        _pdItem = null; _pdActive = false;
-        _ghostToken++;
-        WindowInterop.HideTabGhost();                    // avant de chercher la fenetre sous le curseur
-        try { if (item != null) { item.Opacity = 1.0; if (!keepHidden) item.Visibility = Visibility.Visible; } Tabs.ReleasePointerCaptures(); } catch (Exception) { }
-        // Glisser annule (Echap, perte de la souris) : l'onglet reprend la place qu'il avait avant le glisser.
-        if (!released && wasActive && item != null && _pdOrigIndex >= 0)
-        {
-            int from = Tabs.TabItems.IndexOf(item), to = Math.Min(_pdOrigIndex, Tabs.TabItems.Count - 1);
-            if (from >= 0 && to >= 0 && from != to)
-            {
-                _reordering = true;
-                try { Tabs.TabItems.RemoveAt(from); Tabs.TabItems.Insert(to, item); Tabs.SelectedItem = item; }
-                catch (Exception) { }
-                finally { _reordering = false; }
-            }
-        }
-        _pdOrigIndex = -1;
-        if (wasActive) ResetTabVisualStates();
-    }
-
-    private async Task DetachTabAsync(TabViewItem item, bool fromDrag)
-    {
-        if (_tearing) return;
-        _tearing = true;
-        try
-        {
-            if (item.Tag is not DocumentTab tab) return;     // l'onglet d'accueil ne se detache pas
-
-            // Ou a-t-on lache l'onglet ? A noter tout de suite : le curseur bouge pendant les questions eventuelles.
-            (int cx, int cy) = WindowInterop.CursorPosition();
-            IntPtr other = IntPtr.Zero;
-            if (fromDrag && WindowInterop.WhatIsUnderCursor(Hwnd, out other) == WindowInterop.DropTarget.OwnWindow)
-            {
-                // Lache sur notre barre d'onglets : simple reordonnancement. Lache vers l'interieur (zone de lecture) : nouvelle fenetre,
-                // sauf s'il n'y a qu'un seul onglet (ce serait la meme fenetre).
-                if (WindowInterop.IsOnTabStrip(Hwnd) || Tabs.TabItems.Count <= 1) return;
-            }
-
-            // Dernier document de cette fenetre : le sortir sur le bureau ne ferait que recreer la meme fenetre (rien a faire) ;
-            // le deposer sur une autre fenetre Scandium le deplace, et cette fenetre-ci se ferme (comme l'Explorateur).
-            bool onlyDocument = Tabs.TabItems.OfType<TabViewItem>().Count(t => t.Tag is DocumentTab) == 1;
-            if (fromDrag && onlyDocument && (other == IntPtr.Zero || !WindowInterop.IsOnTabStrip(other))) return;
-
-            if (_busy) { ShowToast(L.T("Impression en cours : attendez la fin pour détacher l'onglet.")); return; }
-            if (!File.Exists(tab.Path)) { ShowToast(L.T("Fichier introuvable.")); return; }
-            if (!await ConfirmCloseTabAsync(tab)) return;         // annotations non enregistrees : enregistrer / ignorer / annuler
-            if (Tabs.TabItems.OfType<TabViewItem>().All(t => t != item)) return;   // ferme entre-temps
-            SaveStateOf(tab);
-            _data.Save();
-
-            if (other != IntPtr.Zero && !WindowInterop.IsOnTabStrip(other)) other = IntPtr.Zero;   // comme l'Explorateur : on fusionne en lachant sur la barre d'onglets, sinon nouvelle fenetre
-
-            if (other != IntPtr.Zero)
-            {
-                // Une autre fenetre Scandium : on lui envoie le fichier. Si elle ne repond pas, l'onglet reste ici.
-                if (!WindowInterop.SendOpenRequest(other, Hwnd, tab.Path))
-                {
-                    ShowToast(L.T("Impossible d'ouvrir une nouvelle fenêtre : ") + L.T("Erreur inconnue"));
-                    return;
-                }
-            }
-            else
-            {
-                var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
-                psi.ArgumentList.Add(tab.Path);
-                SizeInt32 size = AppWindow.Size;
-                PointInt32 at = fromDrag
-                    ? new PointInt32(cx - 160, cy - 22)                                           // le curseur reste sur la barre d'onglets
-                    : new PointInt32(AppWindow.Position.X + 40, AppWindow.Position.Y + 40);        // en cascade
-                psi.ArgumentList.Add("-pos"); psi.ArgumentList.Add($"{at.X},{at.Y}");
-                psi.ArgumentList.Add("-size"); psi.ArgumentList.Add($"{size.Width},{size.Height}");
-                System.Diagnostics.Process.Start(psi);
-            }
-
-            await CloseTabAsync(item, skipSavePrompt: true);
-            if (_closedFiles.Count > 0 && _closedFiles.Peek() == tab.Path) _closedFiles.Pop();   // il est ouvert ailleurs : pas de "rouvrir"
-            // Plus aucun document ici apres un deplacement vers une autre fenetre : cette fenetre n'a plus de raison d'etre ouverte.
-            if (fromDrag && other != IntPtr.Zero && !Tabs.TabItems.OfType<TabViewItem>().Any(t => t.Tag is DocumentTab)) Close();
-        }
-        catch (Exception ex) { ShowToast(L.T("Impossible d'ouvrir une nouvelle fenêtre : ") + ex.Message); }
-        finally { _tearing = false; }
-    }
-
-    // Une autre fenetre Scandium nous envoie un onglet (voir WindowInterop) : on l'ouvre avec sa page et son zoom.
-    private void OnExternalOpenRequest(string path)
-    {
-        DispatcherQueue.TryEnqueue(async () =>
-        {
-            try
-            {
-                if (!IOPath.IsPathRooted(path) || !IsSupported(path) || !File.Exists(path)) return;     // seulement un vrai document pris en charge
-                ImportReadingState(path);
-                await OpenPathAsync(path);
-                Activate();
-                WindowInterop.BringToFront(Hwnd);
-            }
-            catch (Exception ex) { ShowToast(L.T("Erreur : ") + ex.Message); }
-        });
     }
 
     /// <summary>Reprend, depuis le disque, la page/zoom que l'autre fenetre vient d'enregistrer pour ce fichier.</summary>
@@ -1186,7 +917,7 @@ public sealed partial class MainWindow : Window
         Add(L.T("Fermer les onglets à droite"), () => { int i = Tabs.TabItems.IndexOf(item); _ = CloseTabsAsync(t => Tabs.TabItems.IndexOf(t) > i); });
         Add(L.T("Fermer les onglets à gauche"), () => { int i = Tabs.TabItems.IndexOf(item); _ = CloseTabsAsync(t => Tabs.TabItems.IndexOf(t) < i); });
         menu.Items.Add(new MenuFlyoutSeparator());
-        Add(L.T("Ouvrir dans une nouvelle fenêtre"), () => _ = DetachTabAsync(item, fromDrag: false));
+        Add(L.T("Ouvrir dans une nouvelle fenêtre"), () => _ = DetachTabAsync(item, atCursor: false));
         Add(L.T("Copier le chemin du fichier"), () => CopyText(((DocumentTab)item.Tag).Path));
         Add(L.T("Afficher dans l'Explorateur"), () => ShowInExplorer(((DocumentTab)item.Tag).Path));
         return menu;
@@ -1196,31 +927,6 @@ public sealed partial class MainWindow : Window
     {
         foreach (object o in Tabs.TabItems.Where(predicate).ToList())
             if (o is TabViewItem ti) await CloseTabAsync(ti);
-    }
-
-    // ---- glisser-deposer -----------------------------------------------------------
-    private void OnRootDragOver(object sender, DragEventArgs e)
-    {
-        if (e.DataView.Contains(StandardDataFormats.StorageItems))
-        {
-            e.AcceptedOperation = DataPackageOperation.Copy;
-            e.DragUIOverride.Caption = L.T("Ouvrir");
-        }
-    }
-
-    private async void OnRootDrop(object sender, DragEventArgs e)
-    {
-        if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
-        var deferral = e.GetDeferral();
-        try
-        {
-            IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
-            bool any = false;
-            foreach (IStorageItem item in items)
-                if (item is StorageFile f && IsSupported(f.Path)) { any = true; await OpenUserFileAsync(f.Path); }
-            if (!any && items.Count > 0) ShowToast(L.T("Le fichier est illisible, endommagé ou d'un format non pris en charge."));
-        }
-        finally { deferral.Complete(); }
     }
 
     // ---- rechargement automatique quand le fichier change -----------------------------
@@ -1271,6 +977,7 @@ public sealed partial class MainWindow : Window
 
     private async Task ReloadAsync(DocumentTab tab, bool silent)
     {
+        if (tab.BackingPath != null && silent) return;      // le fichier d'origine a change, mais ce document contient des annotations non enregistrees : on ne les ecrase pas
         PdfDocument? doc = null;
         bool handedOver = false;
         try
@@ -1293,6 +1000,7 @@ public sealed partial class MainWindow : Window
             SizeD[] sizes = await Task.Run(doc.GetAllPageSizes);
             if (Tabs.TabItems.OfType<TabViewItem>().All(t => t.Tag != tab)) { doc.Dispose(); return; }     // onglet ferme pendant le chargement
             _reloadRetries.Remove(tab);
+            tab.RetireBacking();                                   // rechargement volontaire : la copie temporaire ne sert plus
             tab.ReplaceDocument(doc, sizes, new SizeD(Math.Max(300, PageScroll.ActualWidth), Math.Max(300, PageScroll.ActualHeight)));
             handedOver = true;
             if (CurrentTab == tab) ShowCurrentTab();
@@ -1336,7 +1044,7 @@ public sealed partial class MainWindow : Window
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
         try { _hlWatch?.Stop(); _hlTimer?.Stop(); } catch (Exception swallowed) { Diag.Note("MainWindow.xaml:1338", swallowed); }
-        WindowInterop.HideTabGhost();
+        _escTimer?.Stop();
         WindowInterop.StopListening();
         List<string> session = Tabs.TabItems.OfType<TabViewItem>().Where(t => t.Tag is DocumentTab).Select(t => ((DocumentTab)t.Tag).Path).ToList();
         try

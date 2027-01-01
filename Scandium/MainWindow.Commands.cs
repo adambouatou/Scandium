@@ -253,7 +253,6 @@ public sealed partial class MainWindow
     {
         int key = (int)e.Key;
         if (key is 16 or 17 or 18 or 91 or 92) return;                                // Maj, Ctrl, Alt, Windows seuls
-        if (key == 27 && CancelTabPointerDrag()) { e.Handled = true; return; }      // Echap pendant le glisser d'un onglet : annule
         if (_dialogOpen) return;           // une boite de dialogue est ouverte (mot de passe, aller a la page...) : les touches lui appartiennent
 
         Mod mods = CurrentMods();

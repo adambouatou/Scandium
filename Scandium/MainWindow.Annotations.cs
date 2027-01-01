@@ -467,10 +467,13 @@ public sealed partial class MainWindow
             try
             {
                 tab.IgnoreChangesUntilUtc = DateTime.UtcNow.AddSeconds(6);
-                bool ok = await Task.Run(() => doc.Save(tab.Path, incremental: true));
+                // Document ouvert depuis une copie temporaire (onglet venu d'une autre fenetre) : l'enregistrement reecrit tout le fichier d'origine.
+                bool fromBacking = tab.BackingPath != null;
+                bool ok = await Task.Run(() => doc.Save(tab.Path, incremental: !fromBacking));
                 if (ok)
                 {
                     tab.AnnotsDirty = false;
+                    tab.RetireBacking();               // supprimee des que son fichier est ferme (rechargement ci-dessous, ou fermeture de l'onglet)
                     ResetAnnotTitle(tab);
                     if (!closing) await ReloadAsync(tab, silent: true);
                     ShowToast(L.T("Annotations enregistrées : ") + IOPath.GetFileName(tab.Path));

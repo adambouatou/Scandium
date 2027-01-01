@@ -63,6 +63,33 @@ internal sealed class DocumentTab : IDisposable
     public bool HideAnnots { get; set; }
     /// <summary>Des annotations ont ete creees / modifiees / supprimees et pas encore enregistrees.</summary>
     public bool AnnotsDirty { get; set; }
+
+    /// <summary>
+    /// Copie temporaire du PDF contenant des annotations non enregistrees venues d'une autre fenetre (onglet glisse) : c'est elle qui est ouverte,
+    /// Path reste le fichier d'origine (destination de l'enregistrement). null : le document vient directement de Path.
+    /// </summary>
+    public string? BackingPath { get; private set; }
+    private readonly List<string> _retiredBackings = new();
+
+    public void UseBacking(string path) { BackingPath = path; AnnotsDirty = true; }
+
+    /// <summary>Le document ne depend plus de la copie (enregistre dans Path) : elle sera supprimee des que son fichier sera ferme.</summary>
+    public void RetireBacking()
+    {
+        if (BackingPath != null) _retiredBackings.Add(BackingPath);
+        BackingPath = null;
+    }
+
+    /// <summary>A appeler quand plus aucun document ouvert ne lit ces copies.</summary>
+    public void DeleteRetiredBackings()
+    {
+        foreach (string p in _retiredBackings)
+        {
+            try { File.Delete(p); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Diag.Note("DocumentTab.DeleteBacking", e); }
+        }
+        _retiredBackings.Clear();
+    }
     /// <summary>Jusqu'a cette date, les changements du fichier (notre propre enregistrement) ne declenchent pas de rechargement.</summary>
     public DateTime IgnoreChangesUntilUtc { get; set; }
 
@@ -161,6 +188,7 @@ internal sealed class DocumentTab : IDisposable
         if (ss is { } s && s.Page <= Layout.PageCount) Layout.SetScrollState(s);
 
         old.Dispose();
+        DeleteRetiredBackings();
     }
 
     /// <summary>Etat a memoriser dans l'historique des fichiers.</summary>
@@ -190,5 +218,7 @@ internal sealed class DocumentTab : IDisposable
     {
         Cancellation.Cancel();
         Doc.Dispose();
+        RetireBacking();
+        DeleteRetiredBackings();
     }
 }

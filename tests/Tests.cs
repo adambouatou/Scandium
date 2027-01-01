@@ -737,6 +737,39 @@ static class T
             True("trop de clés : la table est vidée sans erreur", th.Allow("e", 1800, out _) && th.Allow("a", 1801, out _));
         }
 
+        Console.WriteLine("\n26. Onglet glissé entre fenêtres (TabTransfer)");
+        {
+            string td = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "fpr_tr_" + Guid.NewGuid().ToString("N"));
+            string doc = System.IO.Path.Combine(td, "doc.pdf");
+            string tbk = TabTransfer.NewBackingPath(doc, td);
+            var ok = new TabTransfer { SourcePid = 42, SourceHwnd = 1234, Token = "abc", Path = doc, BackingPath = tbk };
+            True("aller-retour complet", TabTransfer.TryParse(ok.Serialize(), td, out var tback, out _) && tback!.Path == doc && tback.BackingPath == tbk && tback.SourceHwnd == 1234 && tback.Token == "abc");
+            True("sans copie temporaire (onglet sans modification)", TabTransfer.TryParse(new TabTransfer { Token = "t", Path = doc }.Serialize(), td, out tback, out _) && tback!.BackingPath == null);
+            True("texte vide refusé", !TabTransfer.TryParse("", td, out _, out _) && !TabTransfer.TryParse(null, td, out _, out _));
+            True("JSON invalide refusé", !TabTransfer.TryParse("{pas du json", td, out _, out _));
+            True("trop long refusé", !TabTransfer.TryParse(new string('x', 20000), td, out _, out _));
+            True("version inconnue refusée", !TabTransfer.TryParse("{\"V\":99,\"Token\":\"t\",\"Path\":\"" + doc.Replace("\\", "\\\\") + "\"}", td, out _, out _));
+            True("chemin relatif refusé", !TabTransfer.TryParse(new TabTransfer { Token = "t", Path = "doc.pdf" }.Serialize(), td, out _, out _));
+            True("chemin avec « .. » refusé", !TabTransfer.TryParse(new TabTransfer { Token = "t", Path = td + "/x/../doc.pdf" }.Serialize(), td, out _, out _));
+            True("identifiant manquant refusé", !TabTransfer.TryParse(new TabTransfer { Token = "", Path = doc }.Serialize(), td, out _, out _));
+            string other = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "autre_dossier", "x.pdf");
+            True("copie hors du dossier prévu refusée", !TabTransfer.TryParse(new TabTransfer { Token = "t", Path = doc, BackingPath = other }.Serialize(), td, out _, out _));
+            True("copie qui s'échappe par « .. » refusée", !TabTransfer.TryParse(new TabTransfer { Token = "t", Path = doc, BackingPath = td + "/../evil.pdf" }.Serialize(), td, out _, out _));
+            True("copie non PDF refusée", !TabTransfer.TryParse(new TabTransfer { Token = "t", Path = doc, BackingPath = System.IO.Path.Combine(td, "x.exe") }.Serialize(), td, out _, out _));
+            True("dossier voisin de même préfixe refusé", !TabTransfer.IsUnder(td + "_autre/x.pdf", td) && TabTransfer.IsUnder(td + "/x.pdf", td));
+            True("nom de copie sans caractère interdit", !System.IO.Path.GetFileName(TabTransfer.NewBackingPath("C:/a/b:c?.pdf", td)).Any(c => System.IO.Path.GetInvalidFileNameChars().Contains(c)));
+            System.IO.Directory.CreateDirectory(td);
+            string oldF = System.IO.Path.Combine(td, "vieux.pdf"), newF = System.IO.Path.Combine(td, "neuf.pdf");
+            System.IO.File.WriteAllText(oldF, "x"); System.IO.File.WriteAllText(newF, "x");
+            System.IO.File.SetLastWriteTimeUtc(oldF, DateTime.UtcNow.AddDays(-3));
+            True("nettoyage : seul le vieux fichier est supprimé", TabTransfer.CleanOld(td, TimeSpan.FromDays(1), DateTime.UtcNow) == 1 && !System.IO.File.Exists(oldF) && System.IO.File.Exists(newF));
+            True("nettoyage d'un dossier absent sans erreur", TabTransfer.CleanOld(td + "_absent", TimeSpan.FromDays(1), DateTime.UtcNow) == 0);
+            var tso = StartupOptions.Parse(new[] { "a.pdf", "-backing", "C:\\t\\x.pdf", "-pos", "10,20" });
+            True("-backing lu par la ligne de commande", tso.BackingPath == "C:\\t\\x.pdf" && tso.Files.Count == 1 && tso.WindowPos == (10, 20));
+            True("sans -backing : null", StartupOptions.Parse(new[] { "a.pdf" }).BackingPath == null);
+            try { System.IO.Directory.Delete(td, true); } catch (System.IO.IOException) { }
+        }
+
         Console.WriteLine($"\n{total - fails}/{total} vérifications réussies");
         return fails == 0 ? 0 : 1;
     }
