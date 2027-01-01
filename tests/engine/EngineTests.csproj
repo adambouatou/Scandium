@@ -11,13 +11,12 @@
     <StartupObject>EngineTests</StartupObject>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Scandium/Core/*.cs" />
-    <Compile Include="../Scandium/PdfDocument.cs" />
-    <Compile Include="../Scandium/PdfDocument.Annotations.cs" />
-    <Compile Include="../Scandium/Diag.cs" />
-    <Compile Include="../Scandium/Perf.cs" />
-    <Compile Include="../Scandium/AssemblyInfo.cs" />
-    <Compile Include="EngineTests.cs" />
-    <None Include="../Scandium/MuPdfNative.dll" Link="MuPdfNative.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../Scandium/Core/*.cs" />
+    <Compile Include="../../Scandium/PdfDocument.cs" />
+    <Compile Include="../../Scandium/PdfDocument.Annotations.cs" />
+    <Compile Include="../../Scandium/Diag.cs" />
+    <Compile Include="../../Scandium/Perf.cs" />
+    <Compile Include="../../Scandium/AssemblyInfo.cs" />
+    <None Include="../../Scandium/MuPdfNative.dll" Link="MuPdfNative.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

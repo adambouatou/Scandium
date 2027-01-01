@@ -8,5 +8,6 @@
   <ItemGroup>
     <!-- Le moteur de mise en page, les commandes et les donnees (sans WinUI) -->
     <Compile Include="../Scandium/Core/*.cs" />
+    <Compile Remove="engine/**" />          <!-- tests du moteur : projet a part (tests/engine), Windows x64 seulement -->
   </ItemGroup>
 </Project>
