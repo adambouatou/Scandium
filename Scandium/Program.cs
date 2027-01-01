@@ -18,15 +18,8 @@ public static class Program
     /// </summary>
     internal static void Trace(string text)
     {
-        try
-        {
-            string dir = System.IO.Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? System.IO.Path.GetTempPath(), "Scandium");
-            System.IO.Directory.CreateDirectory(dir);
-            string file = System.IO.Path.Combine(dir, "startup.log");
-            if (System.IO.File.Exists(file) && new System.IO.FileInfo(file).Length > 256 * 1024) System.IO.File.Delete(file);
-            System.IO.File.AppendAllText(file, $"[{DateTime.Now:HH:mm:ss.fff}] {Environment.ProcessId}: {text}\r\n");
-        }
-        catch (Exception) { }
+        string dir = System.IO.Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? System.IO.Path.GetTempPath(), "Scandium");
+        LogFile.Append(System.IO.Path.Combine(dir, "startup.log"), $"[{DateTime.Now:HH:mm:ss.fff}] {Environment.ProcessId}: {text}\r\n", 256 * 1024);
     }
 
     /// <summary>

@@ -964,7 +964,7 @@ internal sealed partial class DocumentViewer
         PageInfo p = layout.Page(v.No);
         (_, double nW, double nH) = Native(layout, v.No);
         int currentIdx = tab.CurrentHit is { } cur && cur.Page == v.No ? cur.Index : -1;
-        var sig = (v.Hits, v.Links, currentIdx, tab.ShowLinks, p.Pos.W, p.Pos.H, nW, nH);
+        (PixelRect[]? Hits, (PixelRect, PdfLink)[]? Links, int Current, bool ShowLinks, double W, double H, double NW, double NH) sig = (v.Hits, v.Links, currentIdx, tab.ShowLinks, p.Pos.W, p.Pos.H, nW, nH);
         if (v.SelectionStart > 0 && sig.Equals(v.DrawnSig) && v.Overlay.Children.Count >= v.SelectionStart) return;
         v.DrawnSig = sig;
         v.Overlay.Children.Clear();

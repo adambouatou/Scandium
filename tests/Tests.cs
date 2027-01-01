@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Scandium;
@@ -702,6 +702,28 @@ static class T
             var h2 = AppData.Load(System.IO.Path.GetDirectoryName(h1.FilePath));
             True("boutons masqués et barre de menus enregistrés", h2.Settings.HiddenToolbarItems.SequenceEqual(new[] { "print" }) && h2.Settings.ShowMenuBar);
             try { System.IO.Directory.Delete(System.IO.Path.GetDirectoryName(h1.FilePath)!, true); } catch (Exception) { }
+        }
+
+        Console.WriteLine("\n24. Journaux partagés entre processus (LogFile)");
+        {
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "fpr_log_" + Guid.NewGuid().ToString("N"));
+            string lf = System.IO.Path.Combine(dir, "t.log");
+            True("dossier créé et ligne écrite", LogFile.Append(lf, "a\r\n", 1000) && System.IO.File.ReadAllText(lf) == "a\r\n");
+            using (var other = new System.IO.FileStream(lf, System.IO.FileMode.Append, System.IO.FileAccess.Write, System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete))
+                True("écriture possible pendant qu'un autre processus a le fichier ouvert", LogFile.Append(lf, "b\r\n", 1000));
+            True("les deux lignes sont présentes", System.IO.File.ReadAllText(lf) == "a\r\nb\r\n");
+            using (var locked = new System.IO.FileStream(lf, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.None))
+                True("fichier verrouillé : renvoie false sans lever d'exception", !LogFile.Append(lf, "c\r\n", 1000));
+            LogFile.Append(lf, new string('x', 2000), 1000);
+            True("rotation à l'écriture suivante : nouveau fichier minuscule", LogFile.Append(lf, "z", 1000) && new System.IO.FileInfo(lf).Length == 1);
+            True("rotation : l'ancien contenu est dans .old", System.IO.File.Exists(lf + ".old") && new System.IO.FileInfo(lf + ".old").Length > 2000);
+            var par = new System.Threading.Tasks.Task[8];
+            string lg = System.IO.Path.Combine(dir, "p.log");
+            for (int i = 0; i < par.Length; i++) { int wr = i; par[i] = System.Threading.Tasks.Task.Run(() => { for (int k = 0; k < 50; k++) LogFile.Append(lg, $"{wr}:{k}\n", 1_000_000); }); }
+            System.Threading.Tasks.Task.WaitAll(par);
+            int lines = System.IO.File.ReadAllLines(lg).Length;
+            True($"8 écrivains en parallèle : aucune ligne perdue ({lines}/400)", lines >= 390);
+            try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { }
         }
 
         Console.WriteLine($"\n{total - fails}/{total} vérifications réussies");

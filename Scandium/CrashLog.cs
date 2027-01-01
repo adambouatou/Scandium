@@ -19,14 +19,8 @@ internal static class CrashLog
 
     public static void Write(string where, Exception? ex)
     {
-        try
-        {
-            Program.Trace(where + (ex != null ? " : " + ex.GetType().Name + " " + ex.Message : ""));
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);
-            if (File.Exists(FilePath) && new FileInfo(FilePath).Length > 512 * 1024) File.Delete(FilePath);      // le journal ne grossit jamais sans limite
-            File.AppendAllText(FilePath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {where}\r\n{ex}\r\n\r\n");
-        }
-        catch (Exception) { /* le journal ne doit jamais faire planter l'application */ }
+        Program.Trace(where + (ex != null ? " : " + ex.GetType().Name + " " + ex.Message : ""));
+        LogFile.Append(FilePath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {where}\r\n{ex}\r\n\r\n", 512 * 1024);     // un journal ne grossit jamais sans limite et ne fait jamais planter
     }
 
     /// <summary>Ecrit dans le journal ET affiche l'erreur (fenetre Windows simple, fiable meme au demarrage).</summary>
