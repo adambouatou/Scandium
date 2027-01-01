@@ -210,8 +210,8 @@ public sealed partial class MainWindow
             Background = Res<Brush>("LayerOnMicaBaseAltFillColorDefaultBrush", Res<Brush>("CardBackgroundFillColorSecondaryBrush", new SolidColorBrush(Microsoft.UI.Colors.Gray))),
             Child = paper
         };
-        var prevButton = new Button { Content = new FontIcon { Glyph = "\uE76B", FontSize = 12 }, IsEnabled = false };
-        var nextButton = new Button { Content = new FontIcon { Glyph = "\uE76C", FontSize = 12 }, IsEnabled = false };
+        var prevButton = new Button { Content = UiIcons.Make(UiIcons.ChevronLeftSmall, 12), IsEnabled = false };
+        var nextButton = new Button { Content = UiIcons.Make(UiIcons.ChevronRightSmall, 12), IsEnabled = false };
         AutomationProperties.SetName(prevButton, L.T("Feuille précédente"));
         AutomationProperties.SetName(nextButton, L.T("Feuille suivante"));
         ToolTipService.SetToolTip(prevButton, L.T("Feuille précédente"));

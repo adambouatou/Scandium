@@ -41,7 +41,7 @@ public sealed partial class MainWindow
         TabViewItem? tab = SettingsTab;
         if (tab == null)
         {
-            tab = new TabViewItem { Header = L.T("Paramètres"), Tag = SettingsTag, IconSource = new FontIconSource { Glyph = "\uE713" } };
+            tab = new TabViewItem { Header = L.T("Paramètres"), Tag = SettingsTag, IconSource = UiIcons.Source(UiIcons.Settings) };
             var menu = new MenuFlyout();
             var close = new MenuFlyoutItem { Text = L.T("Fermer") };
             TabViewItem created = tab;
@@ -103,10 +103,7 @@ public sealed partial class MainWindow
     // ---- constructeurs d'elements ---------------------------------------------------
     private Style St(string key) => (Style)RootGrid.Resources[key];
 
-    private static FontIcon Glyph(string glyph, double size = 18) => new()
-    {
-        Glyph = glyph, FontSize = size, FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets")
-    };
+    private static PathIcon Glyph(string iconData, double size = 18) => UiIcons.Make(iconData, size);
 
     private Border Card(string glyph, string title, string? description, FrameworkElement control)
     {
@@ -115,7 +112,7 @@ public sealed partial class MainWindow
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        FontIcon icon = Glyph(glyph);
+        PathIcon icon = Glyph(glyph);
         icon.VerticalAlignment = VerticalAlignment.Center;
         icon.Width = 24;
         grid.Children.Add(icon);
@@ -159,7 +156,7 @@ public sealed partial class MainWindow
 
         // En-tete : fleche de retour + grand titre
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(16, 12, 16, 0) };
-        var back = new Button { Content = Glyph("\uE72B", 14), Width = 40, Height = 34, Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
+        var back = new Button { Content = Glyph(UiIcons.Back, 14), Width = 40, Height = 34, Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
         ToolTipService.SetToolTip(back, L.T("Retour (Échap)"));
         AutomationProperties_SetName(back, L.T("Retour"));
         back.Click += (_, _) => CloseSettingsPage();
@@ -211,7 +208,7 @@ public sealed partial class MainWindow
             _restartWith = Tabs.TabItems.OfType<TabViewItem>().Select(t => t.Tag).OfType<DocumentTab>().Select(t => t.Path).ToList();
             Close();
         };
-        left.Children.Add(Card("\uE790", L.T("Apparence"), L.T("Mode clair ou sombre, ou celui de Windows"), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { themeRestart, theme } }));
+        left.Children.Add(Card(UiIcons.Colors, L.T("Apparence"), L.T("Mode clair ou sombre, ou celui de Windows"), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { themeRestart, theme } }));
 
         var langs = L.Languages;
         string[] langNames = new[] { L.T("Automatique (Windows)") }.Concat(langs.Select(l => l.Name)).ToArray();
@@ -233,18 +230,18 @@ public sealed partial class MainWindow
             _restartWith = Tabs.TabItems.OfType<TabViewItem>().Select(t => t.Tag).OfType<DocumentTab>().Select(t => t.Path).ToList();
             Close();         // passe par la question "enregistrer les annotations ?" ; la relance se fait a la fermeture
         };
-        left.Children.Add(Card("\uE774", L.T("Langue"), L.T("Langue des menus et des messages, appliquée au redémarrage"),
+        left.Children.Add(Card(UiIcons.Globe, L.T("Langue"), L.T("Langue des menus et des messages, appliquée au redémarrage"),
             new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { lang, restart } }));
 
         // 2. Interface : ce qui est affiche autour du document
         Section(L.T("Interface"), L.T("Choisissez les éléments affichés autour du document."));
         var menubar = Toggle(s.ShowMenuBar);
         menubar.Toggled += (_, _) => { s.ShowMenuBar = menubar.IsOn; CommitSetting(); };
-        left.Children.Add(Card("\uE700", L.T("Barre de menus"), L.T("Menus Fichier, Affichage, Navigation… sous les onglets ; remplace le bouton « … » de la barre d'outils"), menubar));
+        left.Children.Add(Card(UiIcons.Menu, L.T("Barre de menus"), L.T("Menus Fichier, Affichage, Navigation… sous les onglets ; remplace le bouton « … » de la barre d'outils"), menubar));
 
         var toolbarOn = Toggle(s.ShowToolbar);
         toolbarOn.Toggled += (_, _) => { s.ShowToolbar = toolbarOn.IsOn; CommitSetting(); };
-        left.Children.Add(Card("\uEC7A", L.T("Barre d'outils"), L.T("Boutons d'accès rapide au-dessus du document (F8)"), toolbarOn));
+        left.Children.Add(Card(UiIcons.Toolbox, L.T("Barre d'outils"), L.T("Boutons d'accès rapide au-dessus du document (F8)"), toolbarOn));
 
         // 3. Boutons de la barre d'outils
         Section(L.T("Boutons de la barre d'outils"), L.T("Décochez un bouton pour le masquer. Ses raccourcis restent actifs et le menu « … » (ou la barre de menus) donne accès à toutes les commandes."));
@@ -292,18 +289,18 @@ public sealed partial class MainWindow
         Section(L.T("Ouverture des documents"), L.T("Réglages appliqués à la première ouverture ; ensuite, chaque document garde sa page, son zoom et son affichage."));
         var layout = Combo(new[] { L.T("Automatique"), L.T("Une page"), L.T("Deux pages"), L.T("Livre"), L.T("Continu"), L.T("Continu, deux pages"), L.T("Continu, livre") }, (int)s.DefaultDisplay);
         layout.SelectionChanged += (_, _) => { s.DefaultDisplay = (DisplayChoice)Math.Max(0, layout.SelectedIndex); _data.Save(); };
-        left.Children.Add(Card("\uE7C3", L.T("Mode d'affichage"), L.T("Disposition des pages à l'ouverture"), layout));
+        left.Children.Add(Card(UiIcons.BookOpen, L.T("Mode d'affichage"), L.T("Disposition des pages à l'ouverture"), layout));
 
         string[] zoomNames = { L.T("Ajuster à la page"), L.T("Ajuster à la largeur"), L.T("Ajuster au contenu"), "100 %", "125 %", "150 %", "200 %" };
         double[] zoomValues = { Z.FitPage, Z.FitWidth, Z.FitContent, 100, 125, 150, 200 };
         int zi = Array.IndexOf(zoomValues, s.DefaultZoom);
         var zoom = Combo(zoomNames, zi < 0 ? 0 : zi);
         zoom.SelectionChanged += (_, _) => { s.DefaultZoom = zoomValues[Math.Max(0, zoom.SelectedIndex)]; _data.Save(); };
-        left.Children.Add(Card("\uE8A3", L.T("Zoom"), L.T("Niveau de zoom à l'ouverture"), zoom));
+        left.Children.Add(Card(UiIcons.ZoomIn, L.T("Zoom"), L.T("Niveau de zoom à l'ouverture"), zoom));
 
         var inTab = Toggle(s.OpenInNewTab);
         inTab.Toggled += (_, _) => { s.OpenInNewTab = inTab.IsOn; _data.Save(); };
-        left.Children.Add(Card("\uE8A7", L.T("Ouvrir dans un nouvel onglet"), L.T("Activé : un fichier s'ouvre dans un nouvel onglet. Désactivé : dans une nouvelle fenêtre"), inTab));
+        left.Children.Add(Card(UiIcons.Open, L.T("Ouvrir dans un nouvel onglet"), L.T("Activé : un fichier s'ouvre dans un nouvel onglet. Désactivé : dans une nouvelle fenêtre"), inTab));
 
         // 5. Page d'accueil
         Section(L.T("Page d'accueil"), L.T("L'onglet Accueil s'ouvre avec le bouton « + » (Ctrl+T)."));
@@ -335,24 +332,24 @@ public sealed partial class MainWindow
         };
         showRecent.Toggled += (_, _) => { if (syncing) return; s.ShowRecent = showRecent.IsOn; CommitSetting(refreshHome: true); };
         showFav.Toggled += (_, _) => { if (syncing) return; s.ShowFavoritesHome = showFav.IsOn; CommitSetting(refreshHome: true); };
-        left.Children.Add(Card("\uE80F", L.T("Utiliser la page d'accueil"), L.T("Désactivée, le bouton « + » disparaît et Ctrl+T ne fait rien"), showHome));
-        left.Children.Add(Card("\uE81C", L.T("Fichiers récents"), L.T("Section « Récemment ouverts » de la page d'accueil"), showRecent));
-        left.Children.Add(Card("\uE734", L.T("Favoris"), L.T("Section « Favoris » de la page d'accueil"), showFav));
+        left.Children.Add(Card(UiIcons.Home, L.T("Utiliser la page d'accueil"), L.T("Désactivée, le bouton « + » disparaît et Ctrl+T ne fait rien"), showHome));
+        left.Children.Add(Card(UiIcons.History, L.T("Fichiers récents"), L.T("Section « Récemment ouverts » de la page d'accueil"), showRecent));
+        left.Children.Add(Card(UiIcons.Star, L.T("Favoris"), L.T("Section « Favoris » de la page d'accueil"), showFav));
 
         // 6. Au lancement
         Section(L.T("Au lancement"), L.T("Ce que Scandium restaure au démarrage."));
         var remember = Toggle(s.RememberState);
         remember.Toggled += (_, _) => { s.RememberState = remember.IsOn; _data.Save(); };
-        left.Children.Add(Card("\uE768", L.T("Reprendre la lecture"), L.T("Rouvre chaque document à sa dernière page, avec son zoom et son affichage"), remember));
+        left.Children.Add(Card(UiIcons.Play, L.T("Reprendre la lecture"), L.T("Rouvre chaque document à sa dernière page, avec son zoom et son affichage"), remember));
         var session = Toggle(s.RestoreSession);
         session.Toggled += (_, _) => { s.RestoreSession = session.IsOn; _data.Save(); };
-        left.Children.Add(Card("\uE8A7", L.T("Rouvrir les onglets"), L.T("Restaure les documents ouverts lors de la dernière session"), session));
+        left.Children.Add(Card(UiIcons.Open, L.T("Rouvrir les onglets"), L.T("Restaure les documents ouverts lors de la dernière session"), session));
 
         // 7. Clavier
         Section(L.T("Clavier"), L.T("Tous les raccourcis sont aussi accessibles dans la palette de commandes (Ctrl+K)."));
         var keys = new Button { Content = L.T("Afficher") };
         keys.Click += (_, _) => _ = ShowShortcutsAsync();
-        left.Children.Add(Card("\uE765", L.T("Raccourcis clavier"), L.T("Afficher la liste complète"), keys));
+        left.Children.Add(Card(UiIcons.Keyboard, L.T("Raccourcis clavier"), L.T("Afficher la liste complète"), keys));
 
         // ----- colonne de droite : a propos -----
         Version? v = typeof(MainWindow).Assembly.GetName().Version;

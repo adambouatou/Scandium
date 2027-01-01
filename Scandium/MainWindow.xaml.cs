@@ -419,7 +419,7 @@ public sealed partial class MainWindow : Window
         var item = new TabViewItem
         {
             Header = L.T("Accueil"), Tag = HomeTag,
-            IconSource = new FontIconSource { Glyph = "\uE80F" }
+            IconSource = UiIcons.Source(UiIcons.Home)
         };
         var menu = new MenuFlyout();
         var close = new MenuFlyoutItem { Text = L.T("Fermer") };
@@ -602,7 +602,7 @@ public sealed partial class MainWindow : Window
         {
             Header = IOPath.GetFileName(path),
             Tag = tab,
-            IconSource = new FontIconSource { Glyph = "\uE8A5", Foreground = new SolidColorBrush(Color.FromArgb(255, 196, 43, 28)) }
+            IconSource = UiIcons.Source(UiIcons.DocumentPdf, new SolidColorBrush(Color.FromArgb(255, 196, 43, 28)))
         };
         ToolTipService.SetToolTip(item, path);
         item.ContextFlyout = BuildTabMenu(item);
@@ -845,6 +845,8 @@ public sealed partial class MainWindow : Window
         if (Tabs.TabItems.Count == 0) ShowCurrentTab();
         RequestTrim();
     }
+
+    private bool _favIconOn;
 
     private void OnTabSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -1239,7 +1241,9 @@ public sealed partial class MainWindow : Window
         var arrow = new Border { Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)), Width = 24 };
         if (row.HasChildren)
         {
-            arrow.Child = new FontIcon { Glyph = row.Expanded ? "\uE70D" : "\uE76C", FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            PathIcon chevron = UiIcons.Make(row.Expanded ? UiIcons.ChevronDownSmall : UiIcons.ChevronRightSmall, 10);
+            chevron.HorizontalAlignment = HorizontalAlignment.Center; chevron.VerticalAlignment = VerticalAlignment.Center;
+            arrow.Child = chevron;
             arrow.PointerPressed += (_, e) => { _chevronAt = DateTime.UtcNow; ToggleOutlineRow(row); e.Handled = true; };
         }
         Grid.SetColumn(arrow, 1);
@@ -1458,7 +1462,7 @@ public sealed partial class MainWindow : Window
         card.Click += async (_, _) => await OpenFavoriteAsync(fav);
 
         var menu = new MenuFlyout();
-        var remove = new MenuFlyoutItem { Text = L.T("Retirer des favoris"), Icon = new FontIcon { Glyph = "\uE74D" } };
+        var remove = new MenuFlyoutItem { Text = L.T("Retirer des favoris"), Icon = UiIcons.Make(UiIcons.Delete, 16) };
         remove.Click += (_, _) => { _data.Favorites.Remove(fav); _data.Save(); RefreshHome(); UpdateUi(); };
         menu.Items.Add(remove);
         card.ContextFlyout = menu;
@@ -1627,7 +1631,7 @@ public sealed partial class MainWindow : Window
             thumb.Child = img;
         }
         else
-            thumb.Child = new FontIcon { Glyph = "\uE8A5", FontSize = Math.Min(40, w / 4), Foreground = new SolidColorBrush(Color.FromArgb(255, 196, 43, 28)) };
+            thumb.Child = UiIcons.Make(UiIcons.DocumentPdf, Math.Min(40, w / 4), new SolidColorBrush(Color.FromArgb(255, 196, 43, 28)));
         return thumb;
     }
 
@@ -1642,7 +1646,7 @@ public sealed partial class MainWindow : Window
             {
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 6, 0),
                 Padding = new Thickness(5), CornerRadius = new CornerRadius(12), Background = Res<Brush>("AccentFillColorDefaultBrush", new SolidColorBrush(Color.FromArgb(255, 0, 120, 212))),
-                Child = new FontIcon { Glyph = "\uE840", FontSize = 11, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) }
+                Child = UiIcons.Make(UiIcons.PinBadge, 11, new SolidColorBrush(Microsoft.UI.Colors.White))
             });
         panel.Children.Add(thumbHost);
         panel.Children.Add(new TextBlock { Text = IOPath.GetFileName(path), TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 2, TextWrapping = TextWrapping.Wrap, Height = 36, Style = BodyStrongStyle, FontSize = 13 });
@@ -1658,11 +1662,11 @@ public sealed partial class MainWindow : Window
         card.Click += async (_, _) => await OpenUserFileAsync(path);
 
         var menu = new MenuFlyout();
-        var pin = new MenuFlyoutItem { Text = rec.Pinned ? L.T("Désépingler") : L.T("Épingler en tête"), Icon = new FontIcon { Glyph = rec.Pinned ? "\uE77A" : "\uE718" } };
+        var pin = new MenuFlyoutItem { Text = rec.Pinned ? L.T("Désépingler") : L.T("Épingler en tête"), Icon = UiIcons.Make(rec.Pinned ? UiIcons.PinOff : UiIcons.Pin, 16) };
         pin.Click += (_, _) => { rec.Pinned = !rec.Pinned; _data.Save(); RefreshHome(); };
-        var folder = new MenuFlyoutItem { Text = L.T("Afficher dans l'Explorateur"), Icon = new FontIcon { Glyph = "\uE838" } };
+        var folder = new MenuFlyoutItem { Text = L.T("Afficher dans l'Explorateur"), Icon = UiIcons.Make(UiIcons.FolderOpen, 16) };
         folder.Click += (_, _) => ShowInExplorer(path);
-        var remove = new MenuFlyoutItem { Text = L.T("Retirer de la liste"), Icon = new FontIcon { Glyph = "\uE74D" } };
+        var remove = new MenuFlyoutItem { Text = L.T("Retirer de la liste"), Icon = UiIcons.Make(UiIcons.Delete, 16) };
         remove.Click += (_, _) => { _data.Forget(path); ThumbnailStore.Delete(path); _data.Save(); RefreshHome(); };
         menu.Items.Add(pin); menu.Items.Add(folder); menu.Items.Add(remove);
         card.ContextFlyout = menu;
@@ -1737,6 +1741,8 @@ public sealed partial class MainWindow : Window
 
             FavoriteButton.IsEnabled = has;
             FavoriteButton.IsChecked = has && _data.FindFavorite(tab!.Path, page) != null;
+            bool favOn = FavoriteButton.IsChecked == true;
+            if (favOn != _favIconOn) { _favIconOn = favOn; FavoriteIcon.Data = UiIcons.Geo(favOn ? UiIcons.BookmarkFilled : UiIcons.Bookmark); }     // marque-page plein quand la page est en favori
 
             if (has) UpdateMenuChecks(layout!);
 

@@ -67,13 +67,6 @@
                     <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
                 </Style>
                 <!-- Icônes de style Fluent : traits fins arrondis sur une grille de 20 px -->
-                <Style x:Key="Ico" TargetType="Path">
-                    <Setter Property="Stroke" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
-                    <Setter Property="StrokeThickness" Value="1.3"/>
-                    <Setter Property="StrokeStartLineCap" Value="Round"/>
-                    <Setter Property="StrokeEndLineCap" Value="Round"/>
-                    <Setter Property="StrokeLineJoin" Value="Round"/>
-                </Style>
                 <!-- Page Paramètres : cartes et textes secondaires (style Windows 11) -->
                 <Style x:Key="SettingCard" TargetType="Border">
                     <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
@@ -156,20 +149,20 @@
                 <StackPanel x:Name="ToolbarItemsPanel" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                     <ToggleButton x:Name="SidebarToggle" Tag="ToggleSidebar" Style="{StaticResource ToolToggle}" Click="OnCommandClick" IsChecked="True"
                                   ToolTipService.ToolTip="Panneau latéral (F12)" AutomationProperties.Name="Panneau latéral (F12)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M5.5 3.5H14.5A2 2 0 0 1 16.5 5.5V14.5A2 2 0 0 1 14.5 16.5H5.5A2 2 0 0 1 3.5 14.5V5.5A2 2 0 0 1 5.5 3.5ZM8.5 3.5V16.5"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M15 4a3 3 0 0 1 3 3v6a3 3 0 0 1 -3 3H5a3 3 0 0 1 -3 -3V7a3 3 0 0 1 3 -3ZM8.5 15H15a2 2 0 0 0 2 -2V7a2 2 0 0 0 -2 -2H8.5ZM5 5a2 2 0 0 0 -2 2v6c0 1.1 0.9 2 2 2h2.5V5Z"/>
                     </ToggleButton>
                     <Button x:Name="OpenButton" Tag="OpenFile" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Ouvrir (Ctrl+O)" AutomationProperties.Name="Ouvrir (Ctrl+O)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M3 6.5A1.5 1.5 0 0 1 4.5 5H8L9.5 6.5H15.5A1.5 1.5 0 0 1 17 8V14.5A1.5 1.5 0 0 1 15.5 16H4.5A1.5 1.5 0 0 1 3 14.5Z"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M3 5.5v6.6l1.5 -2.6A3 3 0 0 1 7.1 8H15v-0.5c0 -0.83 -0.67 -1.5 -1.5 -1.5h-4a0.5 0.5 0 0 1 -0.35 -0.15l-1.71 -1.7A0.5 0.5 0 0 0 7.09 4H4.5C3.67 4 3 4.67 3 5.5m1.28 10.48l0.22 0.02h9.4a2 2 0 0 0 1.73 -1l2.17 -3.75A1.5 1.5 0 0 0 16.5 9H7.1a2 2 0 0 0 -1.73 1L3.2 13.75a1.5 1.5 0 0 0 1.08 2.23M2 14.46V5.5A2.5 2.5 0 0 1 4.5 3h2.59c0.4 0 0.78 0.16 1.06 0.44L9.7 5h3.79A2.5 2.5 0 0 1 16 7.5V8h0.5a2.5 2.5 0 0 1 2.16 3.75L16.5 15.5a3 3 0 0 1 -2.6 1.5H4.5a2.5 2.5 0 0 1 -1.62 -0.6A2.5 2.5 0 0 1 2 14.46"/>
                     </Button>
                     <Border Style="{StaticResource Divider}"/>
                     <Button x:Name="FirstButton" Tag="GoToFirstPage" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Première page" AutomationProperties.Name="Première page">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M5 4.5V15.5M15 5L8.5 10L15 15"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M3 3.5a0.5 0.5 0 0 1 1 0v13a0.5 0.5 0 0 1 -1 0Zm14 0.75c0 -1 -1.12 -1.6 -1.95 -1.04l-8.5 5.71c-0.73 0.5 -0.73 1.57 0 2.07l8.5 5.8c0.83 0.56 1.95 -0.03 1.95 -1.04Zm-1.39 -0.2c0.17 -0.12 0.39 0 0.39 0.2v11.5c0 0.2 -0.22 0.32 -0.4 0.2l-8.49 -5.78a0.25 0.25 0 0 1 0 -0.42Z"/>
                     </Button>
                     <Button x:Name="PrevButton" Tag="GoToPrevPage" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Page précédente (P)" AutomationProperties.Name="Page précédente (P)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M12.5 4.5L7 10L12.5 15.5"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M12.35 15.85a0.5 0.5 0 0 1 -0.7 0L6.16 10.4a0.55 0.55 0 0 1 0 -0.78l5.49 -5.46a0.5 0.5 0 1 1 0.7 0.7L7.2 10l5.16 5.15c0.2 0.2 0.2 0.5 0 0.7"/>
                     </Button>
                     <NumberBox x:Name="PageBox" Width="64" Minimum="1" Maximum="1" SpinButtonPlacementMode="Hidden"
                                VerticalAlignment="Center" ValueChanged="OnPageBoxValueChanged" AutomationProperties.Name="Numéro de page"/>
@@ -177,11 +170,11 @@
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     <Button x:Name="NextButton" Tag="GoToNextPage" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Page suivante (N)" AutomationProperties.Name="Page suivante (N)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M7.5 4.5L13 10L7.5 15.5"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M7.65 4.15c0.2 -0.2 0.5 -0.2 0.7 0l5.49 5.46c0.21 0.22 0.21 0.57 0 0.78l-5.49 5.47a0.5 0.5 0 0 1 -0.7 -0.71L12.8 10L7.65 4.85a0.5 0.5 0 0 1 0 -0.7"/>
                     </Button>
                     <Button x:Name="LastButton" Tag="GoToLastPage" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Dernière page" AutomationProperties.Name="Dernière page">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M15 4.5V15.5M5 5L11.5 10L5 15"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M17 3.5a0.5 0.5 0 0 0 -1 0v13a0.5 0.5 0 1 0 1 0ZM3 4.25c0 -1 1.12 -1.6 1.95 -1.04l8.5 5.71c0.73 0.5 0.73 1.57 0 2.07l-8.5 5.8A1.25 1.25 0 0 1 3 15.75Zm1.39 -0.2a0.25 0.25 0 0 0 -0.39 0.2v11.5c0 0.2 0.23 0.32 0.4 0.2l8.49 -5.78a0.25 0.25 0 0 0 0 -0.42Z"/>
                     </Button>
                     <Border Style="{StaticResource Divider}"/>
                     <!-- Recherche plein texte -->
@@ -194,18 +187,18 @@
                     </ToggleButton>
                     <Button x:Name="SearchPrevButton" Tag="FindPrev" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Résultat précédent (Maj+F3)" AutomationProperties.Name="Résultat précédent (Maj+F3)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M5.5 12L10 7.5L14.5 12"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M4.15 12.35a0.5 0.5 0 0 1 0 -0.7L9.6 6.16a0.55 0.55 0 0 1 0.78 0l5.47 5.49a0.5 0.5 0 0 1 -0.71 0.7L10 7.2l-5.15 5.16a0.5 0.5 0 0 1 -0.7 0"/>
                     </Button>
                     <Button x:Name="SearchNextButton" Tag="FindNext" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Résultat suivant (F3)" AutomationProperties.Name="Résultat suivant (F3)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M5.5 8L10 12.5L14.5 8"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M15.85 7.65c0.2 0.2 0.2 0.5 0 0.7l-5.46 5.49a0.55 0.55 0 0 1 -0.78 0L4.15 8.35a0.5 0.5 0 1 1 0.7 -0.7L10 12.8l5.15 -5.16c0.2 -0.2 0.5 -0.2 0.7 0"/>
                     </Button>
                     <TextBlock x:Name="SearchInfo" Margin="6,0,2,0" VerticalAlignment="Center"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     <Border Style="{StaticResource Divider}"/>
                     <Button x:Name="ZoomOutButton" Tag="ZoomOut" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Zoom arrière (Ctrl+-)" AutomationProperties.Name="Zoom arrière (Ctrl+-)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M14 8.5A5.5 5.5 0 1 1 3 8.5A5.5 5.5 0 1 1 14 8.5ZM12.5 12.5L16.5 16.5M6 8.5H11"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M11 8a0.5 0.5 0 0 1 0 1H6a0.5 0.5 0 0 1 0 -1ZM8.5 2a6.5 6.5 0 0 1 4.94 10.73l3.41 3.42a0.5 0.5 0 0 1 -0.63 0.76l-0.07 -0.06l-3.42 -3.41A6.5 6.5 0 1 1 8.5 2m0 1a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0 -11"/>
                     </Button>
                     <DropDownButton x:Name="ZoomButton" Content="100 %" MinWidth="92" Height="32" Padding="10,0" VerticalAlignment="Center"
                                     Background="{ThemeResource ControlFillColorDefaultBrush}"
@@ -217,7 +210,7 @@
                     </DropDownButton>
                     <Button x:Name="ZoomInButton" Tag="ZoomIn" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Zoom avant (Ctrl++)" AutomationProperties.Name="Zoom avant (Ctrl++)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M14 8.5A5.5 5.5 0 1 1 3 8.5A5.5 5.5 0 1 1 14 8.5ZM12.5 12.5L16.5 16.5M6 8.5H11M8.5 6V11"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M8.5 5.5c0.28 0 0.5 0.22 0.5 0.5v2h2a0.5 0.5 0 0 1 0 1H9v2a0.5 0.5 0 0 1 -1 0V9H6a0.5 0.5 0 0 1 0 -1h2V6c0 -0.28 0.22 -0.5 0.5 -0.5m0 -3.5a6.5 6.5 0 0 1 4.94 10.73l3.41 3.42a0.5 0.5 0 0 1 -0.63 0.76l-0.07 -0.06l-3.42 -3.41A6.5 6.5 0 1 1 8.5 2m0 1a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0 -11"/>
                     </Button>
                     <Border Style="{StaticResource Divider}"/>
                     <!-- Affichage : une page / deux pages / livre, défilement continu -->
@@ -225,9 +218,7 @@
                                     Background="Transparent" BorderBrush="Transparent"
                                     ToolTipService.ToolTip="Mode d'affichage" AutomationProperties.Name="Mode d'affichage">
                         <DropDownButton.Content>
-                            <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20">
-                                <Path Style="{StaticResource Ico}" Data="M3.5 5.5A1.5 1.5 0 0 1 5 4H9.5V16H5A1.5 1.5 0 0 1 3.5 14.5ZM10.5 4H15A1.5 1.5 0 0 1 16.5 5.5V14.5A1.5 1.5 0 0 1 15 16H10.5Z"/>
-                            </Canvas></Viewbox>
+                            <PathIcon Width="18" Height="18" Data="F1 M10 16c-0.46 0.6 -1.18 1 -2 1H3.5A1.5 1.5 0 0 1 2 15.5v-11C2 3.67 2.67 3 3.5 3H8c0.82 0 1.54 0.4 2 1c0.46 -0.6 1.18 -1 2 -1h4.5c0.83 0 1.5 0.67 1.5 1.5v11c0 0.83 -0.67 1.5 -1.5 1.5H12a2.5 2.5 0 0 1 -2 -1M3 4.5v11c0 0.28 0.22 0.5 0.5 0.5H8c0.83 0 1.5 -0.67 1.5 -1.5v-9C9.5 4.67 8.83 4 8 4H3.5a0.5 0.5 0 0 0 -0.5 0.5m7.5 10c0 0.83 0.67 1.5 1.5 1.5h4.5a0.5 0.5 0 0 0 0.5 -0.5v-11a0.5 0.5 0 0 0 -0.5 -0.5H12c-0.83 0 -1.5 0.67 -1.5 1.5Z"/>
                         </DropDownButton.Content>
                         <DropDownButton.Flyout>
                             <MenuFlyout x:Name="LayoutFlyout" Placement="BottomEdgeAlignedLeft"/>
@@ -235,23 +226,21 @@
                     </DropDownButton>
                     <ToggleButton x:Name="FitWidthButton" Tag="ZoomFitWidthAndContinuous" Style="{StaticResource ToolToggle}" Click="OnCommandClick"
                                   ToolTipService.ToolTip="Ajuster à la largeur, en continu (Ctrl+2 : zoom seul)" AutomationProperties.Name="Ajuster à la largeur, en continu">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M3 5V15M17 5V15M6.5 10H13.5M8.5 7.5L6 10L8.5 12.5M11.5 7.5L14 10L11.5 12.5"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M16.37 15l-1.18 1.14a0.5 0.5 0 1 0 0.7 0.72l1.88 -1.82c0.3 -0.3 0.3 -0.78 0 -1.08l-1.88 -1.82a0.5 0.5 0 1 0 -0.7 0.72L16.38 14H12.5a0.5 0.5 0 1 0 0 1ZM15 3a2 2 0 0 1 2 2v4.5a0.5 0.5 0 0 1 -1 0V5a1 1 0 0 0 -1 -1H5a1 1 0 0 0 -1 1v4.5a0.5 0.5 0 0 1 -1 0V5c0 -1.1 0.9 -2 2 -2ZM4.81 16.14L3.63 15H7.5a0.5 0.5 0 1 0 0 -1H3.63l1.18 -1.14a0.5 0.5 0 0 0 -0.7 -0.72l-1.88 1.82c-0.3 0.3 -0.3 0.79 0 1.08l1.89 1.82a0.5 0.5 0 1 0 0.69 -0.72"/>
                     </ToggleButton>
                     <ToggleButton x:Name="FitPageButton" Tag="ZoomFitPageAndSinglePage" Style="{StaticResource ToolToggle}" Click="OnCommandClick"
                                   ToolTipService.ToolTip="Ajuster à la page, page par page (Ctrl+0 : zoom seul)" AutomationProperties.Name="Ajuster à la page, page par page">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M7.5 2.5H12.5A2 2 0 0 1 14.5 4.5V15.5A2 2 0 0 1 12.5 17.5H7.5A2 2 0 0 1 5.5 15.5V4.5A2 2 0 0 1 7.5 2.5ZM8.5 7H11.5M8.5 10H11.5M8.5 13H11.5"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M5.5 6C4.67 6 4 6.67 4 7.5v1a0.5 0.5 0 0 0 1 0v-1c0 -0.28 0.22 -0.5 0.5 -0.5h1a0.5 0.5 0 0 0 0 -1Zm8 0a0.5 0.5 0 0 0 0 1h1c0.28 0 0.5 0.22 0.5 0.5v1a0.5 0.5 0 0 0 1 0v-1c0 -0.83 -0.67 -1.5 -1.5 -1.5ZM5 11.5a0.5 0.5 0 0 0 -1 0v1c0 0.83 0.67 1.5 1.5 1.5h1a0.5 0.5 0 0 0 0 -1h-1a0.5 0.5 0 0 1 -0.5 -0.5Zm11 0a0.5 0.5 0 0 0 -1 0v1a0.5 0.5 0 0 1 -0.5 0.5h-1a0.5 0.5 0 0 0 0 1h1c0.83 0 1.5 -0.67 1.5 -1.5ZM2 6c0 -1.1 0.9 -2 2 -2h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2H4a2 2 0 0 1 -2 -2Zm1 0v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1 -1V6a1 1 0 0 0 -1 -1H4a1 1 0 0 0 -1 1m2.5 0C4.67 6 4 6.67 4 7.5v1a0.5 0.5 0 0 0 1 0v-1c0 -0.28 0.22 -0.5 0.5 -0.5h1a0.5 0.5 0 0 0 0 -1ZM5 11.5a0.5 0.5 0 0 0 -1 0v1c0 0.83 0.67 1.5 1.5 1.5h1a0.5 0.5 0 0 0 0 -1h-1a0.5 0.5 0 0 1 -0.5 -0.5Z"/>
                     </ToggleButton>
                     <Button x:Name="RotateButton" Tag="RotateRight" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Pivoter à droite" AutomationProperties.Name="Pivoter à droite">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M16 10A6 6 0 1 1 14.1 5.6M16 3.5V6.5H13"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M10 3a7 7 0 0 1 3.6 13H16a0.5 0.5 0 0 1 0 1h-3.5a0.5 0.5 0 0 1 -0.5 -0.5V13a0.5 0.5 0 0 1 1 0v2.2A6 6 0 1 0 4 10a0.5 0.5 0 0 1 -1 0a7 7 0 0 1 7 -7m0 5a2 2 0 1 1 0 4a2 2 0 0 1 0 -4m0 1a1 1 0 1 0 0 2a1 1 0 0 0 0 -2"/>
                     </Button>
                     <DropDownButton x:Name="ColorsButton" Width="52" Height="34" Padding="0" VerticalAlignment="Center"
                                     Background="Transparent" BorderBrush="Transparent"
                                     ToolTipService.ToolTip="Couleurs du document" AutomationProperties.Name="Couleurs du document">
                         <DropDownButton.Content>
-                            <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20">
-                                <Path Style="{StaticResource Ico}" Data="M10 3.5A6.5 6.5 0 1 0 10 16.5A6.5 6.5 0 1 0 10 3.5ZM10 3.5V16.5"/>
-                            </Canvas></Viewbox>
+                            <PathIcon Width="18" Height="18" Data="F1 M10 3a7 7 0 1 1 0 14Zm0 -1a8 8 0 1 0 0 16a8 8 0 0 0 0 -16"/>
                         </DropDownButton.Content>
                         <DropDownButton.Flyout>
                             <MenuFlyout x:Name="ColorsFlyout" Placement="BottomEdgeAlignedLeft"/>
@@ -262,9 +251,7 @@
                                     Background="Transparent" BorderBrush="Transparent"
                                     ToolTipService.ToolTip="Annotations" AutomationProperties.Name="Annotations">
                         <DropDownButton.Content>
-                            <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20">
-                                <Path Style="{StaticResource Ico}" Data="M12.5 4.5L15.5 7.5L7 16H4V13ZM11 6L14 9"/>
-                            </Canvas></Viewbox>
+                            <PathIcon Width="18" Height="18" Data="F1 M17.18 2.93a2.97 2.97 0 0 0 -4.26 -0.06l-9.37 9.38q-0.5 0.5 -0.66 1.2l-0.88 3.94a0.5 0.5 0 0 0 0.6 0.6l3.93 -0.87c0.46 -0.1 0.9 -0.34 1.23 -0.68l9.36 -9.36a2.97 2.97 0 0 0 0.05 -4.15m-3.55 0.65a1.97 1.97 0 1 1 2.8 2.8l-0.68 0.66l-2.8 -2.79Zm-1.38 1.38l2.8 2.8l-7.99 7.97q-0.31 0.31 -0.74 0.41l-3.16 0.7l0.7 -3.18q0.1 -0.41 0.4 -0.7Z"/>
                         </DropDownButton.Content>
                         <DropDownButton.Flyout>
                             <MenuFlyout x:Name="AnnotFlyout" Placement="BottomEdgeAlignedLeft"/>
@@ -272,7 +259,7 @@
                     </DropDownButton>
                     <Button x:Name="FullScreenButton" Tag="ToggleFullscreen" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Plein écran (F11)" AutomationProperties.Name="Plein écran (F11)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M3.5 7V5.5A2 2 0 0 1 5.5 3.5H7M13 3.5H14.5A2 2 0 0 1 16.5 5.5V7M16.5 13V14.5A2 2 0 0 1 14.5 16.5H13M7 16.5H5.5A2 2 0 0 1 3.5 14.5V13"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M3 5c0 -1.1 0.9 -2 2 -2h2a0.5 0.5 0 0 1 0 1H5a1 1 0 0 0 -1 1v2a0.5 0.5 0 0 1 -1 0Zm9.5 -1.5c0 -0.28 0.22 -0.5 0.5 -0.5h2a2 2 0 0 1 2 2v2a0.5 0.5 0 0 1 -1 0V5a1 1 0 0 0 -1 -1h-2a0.5 0.5 0 0 1 -0.5 -0.5m-9 9c0.28 0 0.5 0.22 0.5 0.5v2a1 1 0 0 0 1 1h2a0.5 0.5 0 0 1 0 1H5a2 2 0 0 1 -2 -2v-2c0 -0.28 0.22 -0.5 0.5 -0.5m13 0c0.28 0 0.5 0.22 0.5 0.5v2a2 2 0 0 1 -2 2h-2a0.5 0.5 0 0 1 0 -1h2a1 1 0 0 0 1 -1v-2c0 -0.28 0.22 -0.5 0.5 -0.5"/>
                     </Button>
                 </StackPanel>
             </ScrollViewer>
@@ -280,20 +267,18 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="8,0,0,0" VerticalAlignment="Center">
                     <ToggleButton x:Name="FavoriteButton" Tag="FavoriteToggle" Style="{StaticResource ToolToggle}" Click="OnCommandClick"
                                   ToolTipService.ToolTip="Ajouter aux favoris (Ctrl+B)" AutomationProperties.Name="Ajouter aux favoris (Ctrl+B)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M5.5 5A1.5 1.5 0 0 1 7 3.5H13A1.5 1.5 0 0 1 14.5 5V16L10 13L5.5 16Z"/></Canvas></Viewbox>
+                        <PathIcon x:Name="FavoriteIcon" Width="18" Height="18" Data="F1 M4 4.5A2.5 2.5 0 0 1 6.5 2h7A2.5 2.5 0 0 1 16 4.5v13a0.5 0.5 0 0 1 -0.8 0.4L10 14.12L4.8 17.9a0.5 0.5 0 0 1 -0.8 -0.4ZM6.5 3C5.67 3 5 3.67 5 4.5v12.02l4.7 -3.42a0.5 0.5 0 0 1 0.6 0l4.7 3.42V4.5c0 -0.83 -0.67 -1.5 -1.5 -1.5Z"/>
                     </ToggleButton>
                     <Button x:Name="PrintButton" Tag="Print" Style="{StaticResource ToolButton}" Click="OnCommandClick"
                             ToolTipService.ToolTip="Imprimer (Ctrl+P)" AutomationProperties.Name="Imprimer (Ctrl+P)">
-                        <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="M6 7V4.5A1.5 1.5 0 0 1 7.5 3H12.5A1.5 1.5 0 0 1 14 4.5V7M6 14H4.5A1.5 1.5 0 0 1 3 12.5V8.5A1.5 1.5 0 0 1 4.5 7H15.5A1.5 1.5 0 0 1 17 8.5V12.5A1.5 1.5 0 0 1 15.5 14H14M7.2 11H12.8A1.2 1.2 0 0 1 14 12.2V15.8A1.2 1.2 0 0 1 12.8 17H7.2A1.2 1.2 0 0 1 6 15.8V12.2A1.2 1.2 0 0 1 7.2 11Z"/></Canvas></Viewbox>
+                        <PathIcon Width="18" Height="18" Data="F1 M5 4.5C5 3.67 5.67 3 6.5 3h7c0.83 0 1.5 0.67 1.5 1.5V5h0.5A2.5 2.5 0 0 1 18 7.5v5c0 0.83 -0.67 1.5 -1.5 1.5H15v1.5c0 0.83 -0.67 1.5 -1.5 1.5h-7A1.5 1.5 0 0 1 5 15.5V14H3.5A1.5 1.5 0 0 1 2 12.5v-5A2.5 2.5 0 0 1 4.5 5H5ZM6 5h8v-0.5a0.5 0.5 0 0 0 -0.5 -0.5h-7a0.5 0.5 0 0 0 -0.5 0.5Zm-1 8v-1.5c0 -0.83 0.67 -1.5 1.5 -1.5h7c0.83 0 1.5 0.67 1.5 1.5V13h1.5a0.5 0.5 0 0 0 0.5 -0.5v-5c0 -0.83 -0.67 -1.5 -1.5 -1.5h-11C3.67 6 3 6.67 3 7.5v5c0 0.28 0.22 0.5 0.5 0.5Zm1.5 -2a0.5 0.5 0 0 0 -0.5 0.5v4c0 0.28 0.22 0.5 0.5 0.5h7a0.5 0.5 0 0 0 0.5 -0.5v-4a0.5 0.5 0 0 0 -0.5 -0.5Z"/>
                     </Button>
                 <Button x:Name="MainMenuButton" Style="{StaticResource ToolButton}" ToolTipService.ToolTip="Menu (Ctrl+K : palette de commandes)"
                         AutomationProperties.Name="Menu">
                     <Button.Flyout>
                         <MenuFlyout x:Name="MainMenu" Placement="BottomEdgeAlignedRight"/>
                     </Button.Flyout>
-                    <Viewbox Width="18" Height="18"><Canvas Width="20" Height="20">
-                        <Path Style="{StaticResource Ico}" StrokeThickness="2.6" Data="M4.5 10H4.51M10 10H10.01M15.5 10H15.51"/>
-                    </Canvas></Viewbox>
+                    <PathIcon Width="18" Height="18" Data="F1 M6.25 10a1.25 1.25 0 1 1 -2.5 0a1.25 1.25 0 0 1 2.5 0m5 0a1.25 1.25 0 1 1 -2.5 0a1.25 1.25 0 0 1 2.5 0M15 11.25a1.25 1.25 0 1 0 0 -2.5a1.25 1.25 0 0 0 0 2.5"/>
                 </Button>
             </StackPanel>
         </Grid>
@@ -371,7 +356,7 @@
                                 <Button Style="{StaticResource AccentButtonStyle}" Tag="OpenFile" Click="OnCommandClick"
                                         HorizontalAlignment="Center" Padding="18,7" CornerRadius="4">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <FontIcon Glyph="&#xE8E5;" FontSize="16"/>
+                                        <PathIcon Width="16" Height="16" Data="F1 M3 5.5v6.6l1.5 -2.6A3 3 0 0 1 7.1 8H15v-0.5c0 -0.83 -0.67 -1.5 -1.5 -1.5h-4a0.5 0.5 0 0 1 -0.35 -0.15l-1.71 -1.7A0.5 0.5 0 0 0 7.09 4H4.5C3.67 4 3 4.67 3 5.5m1.28 10.48l0.22 0.02h9.4a2 2 0 0 0 1.73 -1l2.17 -3.75A1.5 1.5 0 0 0 16.5 9H7.1a2 2 0 0 0 -1.73 1L3.2 13.75a1.5 1.5 0 0 0 1.08 2.23M2 14.46V5.5A2.5 2.5 0 0 1 4.5 3h2.59c0.4 0 0.78 0.16 1.06 0.44L9.7 5h3.79A2.5 2.5 0 0 1 16 7.5V8h0.5a2.5 2.5 0 0 1 2.16 3.75L16.5 15.5a3 3 0 0 1 -2.6 1.5H4.5a2.5 2.5 0 0 1 -1.62 -0.6A2.5 2.5 0 0 1 2 14.46"/>
                                         <TextBlock Text="Ouvrir un fichier"/>
                                     </StackPanel>
                                 </Button>
@@ -408,7 +393,7 @@
                                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
                                 <StackPanel Spacing="8" HorizontalAlignment="Center">
-                                    <FontIcon Glyph="&#xE8A5;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                    <PathIcon Width="36" Height="36" Data="F1 M6 2a2 2 0 0 0 -2 2v12c0 1.1 0.9 2 2 2h8a2 2 0 0 0 2 -2V7.41c0 -0.4 -0.16 -0.78 -0.44 -1.06l-3.91 -3.91A1.5 1.5 0 0 0 10.59 2ZM5 4a1 1 0 0 1 1 -1h4v3.5c0 0.83 0.67 1.5 1.5 1.5H15v8a1 1 0 0 1 -1 1H6a1 1 0 0 1 -1 -1Zm9.8 3h-3.3a0.5 0.5 0 0 1 -0.5 -0.5V3.2Z" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                                     <TextBlock Text="Aucun document pour l'instant" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Center"/>
                                     <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                Text="Les documents que vous ouvrez apparaîtront ici."/>
