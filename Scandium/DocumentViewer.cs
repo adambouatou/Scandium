@@ -80,6 +80,30 @@ internal sealed partial class DocumentViewer
     private PageLayout? Layout => _tab?.Layout;
     private double Dpi => _scroller.XamlRoot?.RasterizationScale ?? 1.0;
 
+    // Echelle de l'ecran (125 %, 150 %...) : elle change quand la fenetre passe sur un autre ecran ou quand l'utilisateur modifie l'echelle de
+    // Windows. Les pages deja rendues ont alors la mauvaise definition (floues ou sur-dimensionnees) : on les refait a la nouvelle echelle.
+    private XamlRoot? _scaleRoot;
+    private double _lastScale = 1.0;
+
+    private void HookScreenScale()
+    {
+        XamlRoot? root = _scroller.XamlRoot;
+        if (root == null || ReferenceEquals(root, _scaleRoot)) return;
+        if (_scaleRoot != null) _scaleRoot.Changed -= OnScreenScaleChanged;
+        _scaleRoot = root;
+        _lastScale = root.RasterizationScale;
+        root.Changed += OnScreenScaleChanged;
+    }
+
+    private void OnScreenScaleChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    {
+        double scale = sender.RasterizationScale;
+        if (Math.Abs(scale - _lastScale) < 0.001) return;
+        _lastScale = scale;
+        ClearCache();
+        if (Layout != null) ApplyLayout(invalidateRenders: true);
+    }
+
     public DocumentViewer(ScrollViewer scroller, PageSurface surface, DispatcherQueue dispatcher)
     {
         _scroller = scroller;
@@ -89,6 +113,7 @@ internal sealed partial class DocumentViewer
         _surface.Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));   // necessaire pour recevoir la souris
         _scroller.ViewChanged += (_, _) => OnScrolled();
         _scroller.SizeChanged += (_, _) => OnViewportChanged();
+        _scroller.Loaded += (_, _) => HookScreenScale();
 
         _surface.PointerPressed += OnPointerPressed;
         _surface.PointerMoved += OnPointerMoved;
@@ -124,6 +149,9 @@ internal sealed partial class DocumentViewer
         _ = Task.Run(() => { doc.TrimEngineMemory(); MemoryTrimmer.Trim(); });
     }
 
+    /// <summary>Nombre d'onglets de document ouverts (pour le journal de memoire).</summary>
+    public int OpenTabCount;
+
     private void LogMemory()
     {
         try
@@ -132,7 +160,7 @@ internal sealed partial class DocumentViewer
             int tiles = 0;
             foreach (PageView pv in _views.Values) tiles += pv.Tiles.Count;
             Perf.Log($"memoire : privee {proc.PrivateMemorySize64 / 1048576} Mo, working set {proc.WorkingSet64 / 1048576} Mo, tas gere {GC.GetTotalMemory(false) / 1048576} Mo, "
-                   + $"tuiles {tiles}, reserve de bitmaps {_tilePoolCount}, apercus {_under.Count}, avance {_prefetch.Count}, pages affichees {_views.Count}");
+                   + $"onglets {OpenTabCount}, tuiles {tiles}, reserve de bitmaps {_tilePoolCount}, apercus {_under.Count}, avance {_prefetch.Count}, pages affichees {_views.Count}");
         }
         catch (Exception swallowed) { Diag.Note("DocumentViewer:137", swallowed); }
     }

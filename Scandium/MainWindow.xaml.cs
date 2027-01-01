@@ -854,9 +854,29 @@ public sealed partial class MainWindow : Window
         SyncSettingsHost();            // l'onglet "Paramètres" affiche la page des réglages par-dessus la zone de lecture
     }
 
+    private DocumentTab? _shownTab;          // document affiche avant ce changement d'onglet
+
+    /// <summary>
+    /// Un onglet qu'on quitte ne garde que son document ouvert et sa position : on rend tout de suite la memoire de ce qu'il pouvait reconstruire
+    /// (cache du moteur : images decodees, polices, listes d'affichage ; miniatures deja rendues). Sans cela, 10 onglets = 10 caches pleins.
+    /// </summary>
+    private void ReleaseInactiveTab(DocumentTab previous)
+    {
+        if (previous.Thumbs != null)
+        {
+            foreach (ThumbItem t in previous.Thumbs) { t.Image = null; t.Loading = false; }
+        }
+        previous.LoadedThumbPages.Clear();
+        PdfDocument doc = previous.Doc;
+        _ = Task.Run(doc.TrimEngineMemory);        // sans effet si le document vient d'etre ferme
+    }
+
     private void ShowCurrentTab()
     {
         DocumentTab? tab = CurrentTab;
+        if (_shownTab != null && !ReferenceEquals(_shownTab, tab)) ReleaseInactiveTab(_shownTab);
+        _shownTab = tab;
+        _viewer.OpenTabCount = Tabs.TabItems.OfType<TabViewItem>().Count(t => t.Tag is DocumentTab);
         _viewer.Colors = Settings.Colors;
         _viewer.Attach(tab);
 
